@@ -466,3 +466,109 @@ describe('orphans page selection', () => {
     expect(ro).toMatch(/value="media:[^"]+" disabled/);
   });
 });
+
+describe('keep list', () => {
+  const keep = (items: string[], cookie = admin, note?: string) =>
+    as(cookie, {
+      method: 'POST',
+      url: '/orphans/keep',
+      ...form([
+        ...items.map((i): [string, string] => ['item', i]),
+        ...(note ? [['note', note] as [string, string]] : []),
+      ]),
+    });
+
+  it('takes kept orphans out of the lists and out of deletion plans', async () => {
+    const echo = p('media/movies/Echo (1999)/Echo.mkv');
+    const game = p('torrents/game/Some Game');
+    const res = await keep(
+      [`torrent:${H('b')}`, `media:${echo}`, `stray:${game}`, `torrent:${H('a')}`],
+      admin,
+      'archive <perso>',
+    );
+    expect(res.headers.location).toBe('/orphans?ok=kept&n=3'); // linked Apex ignored
+
+    const { report } = app.nasboard.orphans.latest();
+    expect(report?.torrents.find((t) => t.hash === H('b'))).toMatchObject({
+      status: 'kept',
+      kept: { by: 'list', note: 'archive <perso>' },
+    });
+    expect(report?.mediaOrphans.map((m) => m.path)).not.toContain(echo);
+    expect(report?.strayFiles.map((g) => g.path)).not.toContain(game);
+    expect(report?.summary).toMatchObject({ kept: 3, mediaOrphans: 0 });
+
+    const page = (await as(admin, { url: '/orphans?ok=kept&n=3' })).body;
+    expect(page).toContain('3 élément(s) gardé(s)');
+    expect(page).not.toContain(`name="item" value="torrent:${H('b')}"`);
+    expect(page).toContain(`name="unkeep" value="torrent:${H('b')}"`);
+    expect(page).toContain('archive &lt;perso>');
+
+    const { res: preview } = await prepare([`torrent:${H('b')}`, `media:${echo}`]);
+    expect(preview.statusCode).toBe(400); // nothing left to delete
+    expect(app.nasboard.audit.recent(5).map((e) => e.action)).toContain('orphan.keep');
+  });
+
+  it('re-checks the keep list just before acting', async () => {
+    const { planId } = await prepare([`torrent:${H('b')}`]);
+    await keep([`torrent:${H('b')}`]);
+    await execute(planId);
+    expect(deleteCalls).toHaveLength(0);
+    expect(app.nasboard.deletions.resultsOf(planId).map((r) => r.status)).toEqual(['skipped']);
+  });
+
+  it('puts an item back with "Ne plus garder"', async () => {
+    await keep([`torrent:${H('b')}`]);
+    const res = await as(admin, {
+      method: 'POST',
+      url: '/orphans/unkeep',
+      ...form([['unkeep', `torrent:${H('b')}`]]),
+    });
+    expect(res.headers.location).toBe('/orphans?ok=unkept');
+    expect(
+      app.nasboard.orphans.latest().report?.torrents.find((t) => t.hash === H('b'))?.status,
+    ).toBe('orphan');
+    const again = await as(admin, {
+      method: 'POST',
+      url: '/orphans/unkeep',
+      ...form([['unkeep', `torrent:${H('b')}`]]),
+    });
+    expect(again.statusCode).toBe(404);
+  });
+
+  it('keeps torrents tagged "keep" in qBittorrent, case-insensitively', async () => {
+    (torrents[1] as (typeof torrents)[number]).torrent.tags = ['KEEP'];
+    await app.nasboard.orphans.request('test');
+    const blade = app.nasboard.orphans.latest().report?.torrents.find((t) => t.hash === H('b'));
+    expect(blade).toMatchObject({ status: 'kept', kept: { by: 'tag' } });
+    const page = (await as(admin, { url: '/orphans' })).body;
+    expect(page).toContain('tag qBittorrent');
+    expect(page).not.toContain(`name="unkeep" value="torrent:${H('b')}"`);
+  });
+
+  it('is admin only', async () => {
+    expect((await keep([`torrent:${H('b')}`], viewer)).statusCode).toBe(403);
+    const res = await as(viewer, {
+      method: 'POST',
+      url: '/orphans/unkeep',
+      ...form([['unkeep', `torrent:${H('b')}`]]),
+    });
+    expect(res.statusCode).toBe(403);
+  });
+});
+
+describe('orphan exports', () => {
+  it('exports each list as CSV, to viewers too', async () => {
+    const res = await as(viewer, { url: '/orphans/export.csv?list=torrents' });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toContain('text/csv');
+    expect(res.headers['content-disposition']).toMatch(/nasboard-torrents-\d{4}-\d{2}-\d{2}\.csv/);
+    const lines = res.body.replace(/^﻿/, '').trim().split('\r\n');
+    expect(lines[0]).toContain('nom,hash,statut');
+    expect(res.body).toContain('Blade 720p');
+    expect(res.body).not.toContain('Apex'); // linked
+    expect((await as(viewer, { url: '/orphans/export.csv?list=media' })).body).toContain(
+      'Echo.mkv',
+    );
+    expect((await as(viewer, { url: '/orphans/export.csv?list=nope' })).statusCode).toBe(404);
+  });
+});

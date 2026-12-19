@@ -8,6 +8,7 @@ import {
   type ReferencedInput,
   type TorrentInput,
 } from './compute.js';
+import { applyPolicies, type Policies } from './policy.js';
 
 interface Logger {
   info(obj: object, msg: string): void;
@@ -42,6 +43,8 @@ export class OrphanService {
     private readonly registry: Registry,
     private readonly index: FileIndex,
     private readonly log: Logger,
+    /** Keep list, keep tag and seed rules, read on every access (they change without a recompute). */
+    private readonly policies: () => Policies = () => ({ keeps: [], seedRules: [] }),
   ) {}
 
   status(): { running: boolean; pending: boolean } {
@@ -77,7 +80,9 @@ export class OrphanService {
       )
       .get() as { report: string } | undefined;
     return {
-      report: row ? (JSON.parse(row.report) as OrphanReport) : undefined,
+      report: row
+        ? applyPolicies(JSON.parse(row.report) as OrphanReport, this.policies())
+        : undefined,
       lastRun: this.recentRuns(1)[0],
     };
   }

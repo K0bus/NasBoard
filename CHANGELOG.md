@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.4.0 — 2026-12-19
+
+Orphelins plus fiables.
+
+- **Garder** : un admin coche des orphelins (torrents, fichiers médias, dossiers sans torrent)
+  et les met de côté, avec une note facultative. Ils ne sont plus comptés ni proposés à la
+  suppression ; « Ne plus garder » les remet dans les listes. Les torrents portant le tag
+  qBittorrent `keep` (`KEEP_TAG`) sont gardés aussi.
+- **Seed obligatoire** : `SEED_RULES` fixe par tracker un ratio et/ou une durée de seed
+  minimum. Un torrent orphelin qui ne les a pas atteints est listé à part, avec ce qu'il lui
+  reste à faire, et n'est pas supprimable.
+- Garder et les règles de seed s'appliquent sans recalcul et sont revérifiés juste avant toute
+  suppression.
+- **Hardlinks manquants** : gros fichiers (50 Mo et plus) de même taille et même extension sur
+  des inodes différents, c'est-à-dire copiés au lieu d'être liés, avec l'espace récupérable.
+  Affichage seulement.
+- Tableaux : tri par colonne, recherche, filtres par catégorie et par tracker ; avertissement
+  si des éléments cochés sont masqués par un filtre au moment d'envoyer.
+- Export CSV de chaque liste (`/orphans/export.csv?list=torrents|media|stray|duplicates|seeding|kept`).
+
 ## 1.3.0 — 2026-12-19
 
 - Sauvegarde automatique de la base : une copie par jour, faite à chaud, dans

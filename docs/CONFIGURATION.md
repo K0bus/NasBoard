@@ -45,6 +45,31 @@ sur `/downloads`, NasBoard voit tout sous `/data` :
 l'emporte. Si plus de 20 % des fichiers des *arr sont introuvables, le calcul des orphelins
 s'arrête et le signale : c'est presque toujours une correspondance à corriger.
 
+## Orphelins
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `KEEP_TAG` | `keep` | Tag qBittorrent qui garde un torrent orphelin : il n'est jamais proposé à la suppression (casse ignorée). Vide : désactivé. |
+| `SEED_RULES` | — | Seed minimum par tracker avant qu'un torrent orphelin soit proposé à la suppression. Voir ci-dessous. |
+
+`SEED_RULES` liste des règles séparées par `;`, chacune `tracker:ratio=R,days=J` (l'un ou
+l'autre, ou les deux) :
+
+```
+SEED_RULES=c411:ratio=1,days=3; theoldschool.cc:days=7; *:days=2
+```
+
+- `tracker` est un nom d'hôte (`theoldschool.cc`, qui couvre aussi ses sous-domaines), une
+  partie du nom (`c411` couvre `c411.org` et `tk.c411.tw`) ou `*` pour tous les autres.
+  La première règle qui correspond l'emporte, `*` ne sert qu'en dernier recours.
+- La règle est remplie dès que **l'un** des seuils est atteint (ratio **ou** durée de seed),
+  comme la plupart des règles anti « hit and run ».
+- Un torrent orphelin qui ne la remplit pas encore passe dans « En seed obligatoire » : il n'est
+  ni compté ni supprimable, et revient tout seul dans les orphelins une fois le seuil atteint.
+
+Les règles et la liste « Garder » (page Orphelins, réservée aux admins) s'appliquent tout de
+suite, sans recalcul, et sont revérifiées juste avant chaque suppression.
+
 ## Base de données
 
 | Variable | Défaut | Rôle |

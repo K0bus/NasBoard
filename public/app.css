@@ -1301,3 +1301,84 @@ meter.usage:-moz-meter-sub-optimum::-moz-meter-bar {
 meter.usage:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   background: var(--error-dot);
 }
+
+/* ---------- Orphans: section heads, table tools, keep ---------- */
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.button.small {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+}
+.table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.table-tools input[type="search"] {
+  flex: 1 1 220px;
+  max-width: 360px;
+}
+.table-tools select {
+  flex: 0 1 auto;
+}
+th button.sort {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+th button.sort:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+th button.sort::after {
+  content: "↕";
+  opacity: 0.35;
+  font-size: 0.8em;
+}
+th[aria-sort="ascending"] button.sort::after {
+  content: "↑";
+  opacity: 1;
+}
+th[aria-sort="descending"] button.sort::after {
+  content: "↓";
+  opacity: 1;
+}
+.action-bar .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.keep-note {
+  width: 200px;
+}
+tr[hidden] {
+  display: none;
+}
+@media (max-width: 720px) {
+  .action-bar .actions {
+    width: 100%;
+  }
+  .keep-note {
+    flex: 1 1 100%;
+    width: auto;
+  }
+}
+.kept-cell {
+  min-width: 12rem;
+}
+.kept-cell > span + button.link,
+td.muted > span + button.link {
+  margin-left: 8px;
+}

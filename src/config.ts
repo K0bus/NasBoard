@@ -1,5 +1,6 @@
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
+import { parseSeedRules, type SeedRule } from './orphans/policy.js';
 
 /** Empty strings in env files mean "not set". */
 const optionalString = z
@@ -47,6 +48,10 @@ const envSchema = z.object({
   SESSION_IDLE_DAYS: z.coerce.number().positive().default(7),
   // Files deleted by NasBoard wait this many days in DATA_ROOT/.nasboard-trash (0 = unlink at once).
   TRASH_DAYS: z.coerce.number().min(0).default(7),
+  /** qBittorrent tag that keeps an orphan torrent out of the deletion lists ("" disables it). */
+  KEEP_TAG: z.string().trim().default('keep'),
+  /** Minimum seeding per tracker before an orphan torrent is offered for deletion. */
+  SEED_RULES: optionalString,
   /** Daily database backups kept for N days (0 disables them). */
   BACKUP_KEEP_DAYS: z.coerce.number().int().min(0).default(14),
   /** Where backups go; defaults to "backups" next to DB_PATH. */
@@ -93,6 +98,7 @@ export interface Config {
   session: { ttlDays: number; idleDays: number };
   trashDays: number;
   backup: { dir: string; keepDays: number };
+  orphans: { keepTag?: string; seedRules: SeedRule[] };
   radarr?: ApiKeyService;
   sonarr?: ApiKeyService;
   qbittorrent?: { url: string; username?: string; password?: string };
@@ -145,6 +151,14 @@ function apiKeyService(
   return { url, apiKey };
 }
 
+function seedRules(raw: string | undefined): SeedRule[] {
+  try {
+    return parseSeedRules(raw);
+  } catch (err) {
+    throw new ConfigError(`SEED_RULES: ${(err as Error).message}`);
+  }
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = envSchema.safeParse(env);
   if (!parsed.success) {
@@ -176,6 +190,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     webhookToken: e.WEBHOOK_TOKEN,
     session: { ttlDays: e.SESSION_TTL_DAYS, idleDays: e.SESSION_IDLE_DAYS },
     trashDays: e.TRASH_DAYS,
+    orphans: { keepTag: e.KEEP_TAG || undefined, seedRules: seedRules(e.SEED_RULES) },
     backup: {
       dir: e.BACKUP_DIR ?? join(dirname(e.DB_PATH), 'backups'),
       keepDays: e.DB_PATH === ':memory:' ? 0 : e.BACKUP_KEEP_DAYS,

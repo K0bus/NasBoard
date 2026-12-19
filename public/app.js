@@ -29,6 +29,113 @@
     });
   }
 
+  // Tables: sortable headers, text search and category/tracker filters.
+  const collator = new Intl.Collator('fr', { numeric: true, sensitivity: 'base' });
+  const cellValue = (row, index) => {
+    const cell = row.cells[index];
+    return cell?.dataset.value ?? cell?.textContent.trim() ?? '';
+  };
+
+  function makeSortable(table) {
+    const headers = [...table.tHead.rows[0].cells];
+    headers.forEach((th, index) => {
+      const kind = th.dataset.sort;
+      if (!kind) return;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'sort';
+      button.append(...th.childNodes);
+      th.append(button);
+      th.setAttribute('aria-sort', 'none');
+      button.addEventListener('click', () => {
+        const ascending = th.getAttribute('aria-sort') !== 'ascending';
+        for (const other of headers)
+          if (other.dataset.sort) other.setAttribute('aria-sort', 'none');
+        th.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
+        const body = table.tBodies[0];
+        const rows = [...body.rows].sort((a, b) => {
+          const x = cellValue(a, index);
+          const y = cellValue(b, index);
+          const order = kind === 'num' ? Number(x) - Number(y) : collator.compare(x, y);
+          return ascending ? order : -order;
+        });
+        body.append(...rows);
+      });
+    });
+  }
+
+  function addFilters(table) {
+    const rows = [...table.tBodies[0].rows];
+    if (rows.length < 4) return;
+    const tools = document.createElement('div');
+    tools.className = 'table-tools';
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.placeholder = 'Rechercher…';
+    search.setAttribute('aria-label', 'Filtrer le tableau');
+    tools.append(search);
+
+    const selects = [];
+    for (const [key, label] of [
+      ['category', 'Toutes les catégories'],
+      ['tracker', 'Tous les trackers'],
+    ]) {
+      const values = [...new Set(rows.map((r) => r.dataset[key]).filter(Boolean))].sort(
+        collator.compare,
+      );
+      if (values.length < 2) continue;
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', label);
+      select.append(new Option(label, ''), ...values.map((v) => new Option(v, v)));
+      select.dataset.key = key;
+      selects.push(select);
+      tools.append(select);
+    }
+    const count = document.createElement('span');
+    count.className = 'muted';
+    count.setAttribute('aria-live', 'polite');
+    tools.append(count);
+
+    const apply = () => {
+      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const row of rows) {
+        const text = row.textContent.toLowerCase();
+        const visible =
+          words.every((w) => text.includes(w)) &&
+          selects.every((s) => !s.value || row.dataset[s.dataset.key] === s.value);
+        row.hidden = !visible;
+        if (visible) shown++;
+      }
+      count.textContent = shown === rows.length ? '' : `${shown} / ${rows.length}`;
+    };
+    search.addEventListener('input', apply);
+    for (const s of selects) s.addEventListener('change', apply);
+    table.closest('.table-wrap').before(tools);
+  }
+
+  for (const table of document.querySelectorAll('table[data-table]')) {
+    if (!table.tHead || !table.tBodies[0]) continue;
+    makeSortable(table);
+    addFilters(table);
+  }
+
+  // A hidden (filtered out) row that stays ticked would still be submitted: say so first.
+  for (const form of document.querySelectorAll('form')) {
+    form.addEventListener('submit', (event) => {
+      if (event.submitter?.name === 'unkeep') return;
+      const hidden = [...form.querySelectorAll('tr[hidden] input[name="item"]:checked')];
+      if (hidden.length === 0) return;
+      const keep = window.confirm(
+        `${hidden.length} élément(s) coché(s) sont masqués par un filtre. Les inclure quand même ?`,
+      );
+      if (!keep) {
+        event.preventDefault();
+        for (const box of hidden) box.checked = false;
+      }
+    });
+  }
+
   // Ripple from the pointer position on buttons and navigation links.
   const RIPPLE_TARGETS = '.button, .nav-link, button.link';
   document.addEventListener('pointerdown', (event) => {

@@ -14,6 +14,7 @@ import { DeletionService } from './deletions/service.js';
 import { FileRemover } from './deletions/trash.js';
 import { FileIndex } from './index/file-index.js';
 import { ScanQueue } from './index/scan-queue.js';
+import { KeepStore } from './orphans/keeps.js';
 import { OrphanService } from './orphans/service.js';
 import { registerRoutes } from './routes/index.js';
 import { KumaCache } from './services/kuma-cache.js';
@@ -39,6 +40,7 @@ export interface AppContext {
   fileIndex: FileIndex;
   scanQueue: ScanQueue;
   orphans: OrphanService;
+  keeps: KeepStore;
   users: UserStore;
   sessions: SessionStore;
   audit: AuditLog;
@@ -104,7 +106,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     { intervalMinutes: config.scan.intervalMinutes },
     app.log,
   );
-  const orphans = new OrphanService(db, registry, fileIndex, app.log);
+  const keeps = new KeepStore(db);
+  const orphans = new OrphanService(db, registry, fileIndex, app.log, () => ({
+    keeps: keeps.list(),
+    keepTag: config.orphans.keepTag,
+    seedRules: config.orphans.seedRules,
+  }));
   // The report follows the index: recompute after every successful scan (requests are merged).
   scanQueue.onScanFinished((r) => void orphans.request(`scan:${r.kind}`));
   const users = new UserStore(db);
@@ -133,6 +140,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     fileIndex,
     scanQueue,
     orphans,
+    keeps,
     users,
     sessions,
     audit,

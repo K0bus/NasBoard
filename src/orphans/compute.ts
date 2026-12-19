@@ -13,7 +13,12 @@ import type { FileEntry } from '../index/file-index.js';
  * - torrent orphan: complete torrent none of whose files is referenced (by path or inode).
  *   Incomplete torrents and *arr queue items are "pending". A torrent outside the *arr
  *   categories is still an orphan (spec: the user decides), flagged `managed: false`.
+ * - duplicate: large files with the same size and extension but distinct inodes, i.e. a copy
+ *   where a hardlink was expected (import by copy, cross-seed without linking). Report only.
  */
+
+/** Smaller files (subtitles, nfo, samples) collide on size too often to mean anything. */
+export const DUPLICATE_MIN_BYTES = 50 * 1024 * 1024;
 
 export const VIDEO_EXTENSIONS = new Set([
   '.mkv',
@@ -72,7 +77,8 @@ export interface ProtectedMedia {
   torrents: string[]; // hashes still holding its data
 }
 
-export type TorrentStatus = 'linked' | 'pending' | 'orphan';
+/** "kept" and "seeding" are set by the keep list and seed rules (policy.ts), never by compute. */
+export type TorrentStatus = 'linked' | 'pending' | 'orphan' | 'kept' | 'seeding';
 
 export interface TorrentVerdict {
   hash: string;
@@ -98,6 +104,10 @@ export interface TorrentVerdict {
   sharedWith: string[];
   /** Some of its data is also linked from media files that are not referenced. */
   linkedToUnreferencedMedia: boolean;
+  /** Why an orphan is kept (status "kept"). */
+  kept?: { by: 'list' | 'tag'; note?: string };
+  /** The seed rule it does not meet yet (status "seeding"). */
+  seed?: { rule: string; ratio?: number; days?: number };
 }
 
 export interface StrayGroup {
@@ -107,6 +117,16 @@ export interface StrayGroup {
   size: number;
   /** The stray files themselves, for the deletion preview. */
   paths: string[];
+}
+
+export interface DuplicateGroup {
+  size: number;
+  /** One path per distinct inode (other hardlinks of the same inode are not listed). */
+  files: { path: string; area: 'media' | 'torrents' }[];
+  /** Space a hardlink would give back: size × (copies − 1). */
+  wastedBytes: number;
+  /** Every copy has the same file name: almost certainly the same content. */
+  sameName: boolean;
 }
 
 export interface OrphanReport {
@@ -122,6 +142,10 @@ export interface OrphanReport {
   torrents: TorrentVerdict[];
   /** Torrent-area files that belong to no torrent and are not referenced. */
   strayFiles: StrayGroup[];
+  /** Media and stray orphans set aside by the keep list (filled by policy.ts). */
+  keptFiles?: { kind: 'media' | 'stray'; path: string; size: number; note?: string }[];
+  /** Missing hardlinks; absent from reports computed before 1.4. */
+  duplicates?: DuplicateGroup[];
   summary: {
     mediaOrphans: number;
     mediaOrphanBytes: number;
@@ -134,6 +158,12 @@ export interface OrphanReport {
     pendingTorrents: number;
     strayFiles: number;
     strayBytes: number;
+    duplicates?: number;
+    duplicateBytes?: number;
+    /** Orphans set aside by the keep list or the keep tag (filled by policy.ts). */
+    kept?: number;
+    /** Orphan torrents still under their seed rule (filled by policy.ts). */
+    seeding?: number;
   };
 }
 
@@ -143,6 +173,38 @@ function isManaged(category: string, managed: string[] | undefined): boolean {
   if (!managed) return true;
   // Cross-seed tools file their copies under "<category>.<suffix>" (e.g. tv.cross).
   return managed.some((m) => category === m || category.startsWith(`${m}.`));
+}
+
+/** Groups large media/torrent files by size and extension, one entry per distinct inode. */
+export function findDuplicates(index: IndexReader): DuplicateGroup[] {
+  const buckets = new Map<string, Map<string, FileEntry>>();
+  for (const area of ['media', 'torrents'] as const) {
+    for (const e of index.listArea(area)) {
+      if (e.size < DUPLICATE_MIN_BYTES) continue;
+      const bucket = `${e.size}${extname(e.path).toLowerCase()}`;
+      const inodes = buckets.get(bucket) ?? new Map<string, FileEntry>();
+      // Media first: the library path is the one to show for a given inode.
+      if (!inodes.has(key(e))) inodes.set(key(e), e);
+      buckets.set(bucket, inodes);
+    }
+  }
+  const groups: DuplicateGroup[] = [];
+  for (const inodes of buckets.values()) {
+    if (inodes.size < 2) continue;
+    const files = [...inodes.values()].map((e) => ({
+      path: e.path,
+      area: e.area === 'media' ? ('media' as const) : ('torrents' as const),
+    }));
+    const size = [...inodes.values()][0]?.size ?? 0;
+    const names = new Set(files.map((f) => basename(f.path)));
+    groups.push({
+      size,
+      files,
+      wastedBytes: size * (files.length - 1),
+      sameName: names.size === 1,
+    });
+  }
+  return groups.sort((a, b) => b.wastedBytes - a.wastedBytes);
 }
 
 function strayGroupOf(path: string, roots: string[]): string {
@@ -288,6 +350,7 @@ export function computeOrphans(input: OrphanInput): OrphanReport {
     strayByGroup.set(group, g);
   }
   const strayFiles = [...strayByGroup.values()].sort((a, b) => b.size - a.size);
+  const duplicates = findDuplicates(index);
 
   const orphanTorrents = torrents.filter((t) => t.status === 'orphan');
   mediaOrphans.sort((a, b) => b.size - a.size);
@@ -305,6 +368,7 @@ export function computeOrphans(input: OrphanInput): OrphanReport {
     protectedMedia,
     torrents,
     strayFiles,
+    duplicates,
     summary: {
       mediaOrphans: mediaOrphans.length,
       mediaOrphanBytes: sum(mediaOrphans.map((m) => m.size)),
@@ -316,6 +380,8 @@ export function computeOrphans(input: OrphanInput): OrphanReport {
       pendingTorrents: torrents.filter((t) => t.status === 'pending').length,
       strayFiles: sum(strayFiles.map((g) => g.files)),
       strayBytes: sum(strayFiles.map((g) => g.size)),
+      duplicates: duplicates.length,
+      duplicateBytes: sum(duplicates.map((d) => d.wastedBytes)),
     },
   };
 }
