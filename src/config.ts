@@ -1,3 +1,4 @@
+import { dirname, join } from 'node:path';
 import { z } from 'zod';
 
 /** Empty strings in env files mean "not set". */
@@ -46,6 +47,10 @@ const envSchema = z.object({
   SESSION_IDLE_DAYS: z.coerce.number().positive().default(7),
   // Files deleted by NasBoard wait this many days in DATA_ROOT/.nasboard-trash (0 = unlink at once).
   TRASH_DAYS: z.coerce.number().min(0).default(7),
+  /** Daily database backups kept for N days (0 disables them). */
+  BACKUP_KEEP_DAYS: z.coerce.number().int().min(0).default(14),
+  /** Where backups go; defaults to "backups" next to DB_PATH. */
+  BACKUP_DIR: optionalString,
 
   RADARR_URL: optionalUrl,
   RADARR_API_KEY: optionalString,
@@ -87,6 +92,7 @@ export interface Config {
   webhookToken?: string;
   session: { ttlDays: number; idleDays: number };
   trashDays: number;
+  backup: { dir: string; keepDays: number };
   radarr?: ApiKeyService;
   sonarr?: ApiKeyService;
   qbittorrent?: { url: string; username?: string; password?: string };
@@ -170,6 +176,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     webhookToken: e.WEBHOOK_TOKEN,
     session: { ttlDays: e.SESSION_TTL_DAYS, idleDays: e.SESSION_IDLE_DAYS },
     trashDays: e.TRASH_DAYS,
+    backup: {
+      dir: e.BACKUP_DIR ?? join(dirname(e.DB_PATH), 'backups'),
+      keepDays: e.DB_PATH === ':memory:' ? 0 : e.BACKUP_KEEP_DAYS,
+    },
     radarr: apiKeyService('RADARR', e.RADARR_URL, e.RADARR_API_KEY),
     sonarr: apiKeyService('SONARR', e.SONARR_URL, e.SONARR_API_KEY),
     qbittorrent: qbit

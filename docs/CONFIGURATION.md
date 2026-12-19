@@ -45,6 +45,13 @@ sur `/downloads`, NasBoard voit tout sous `/data` :
 l'emporte. Si plus de 20 % des fichiers des *arr sont introuvables, le calcul des orphelins
 s'arrête et le signale : c'est presque toujours une correspondance à corriger.
 
+## Base de données
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `BACKUP_KEEP_DAYS` | `14` | Copie de la base une fois par jour, faite à chaud ; les copies plus anciennes sont effacées (la plus récente est toujours gardée). `0` : pas de sauvegarde. |
+| `BACKUP_DIR` | `backups` à côté de `DB_PATH` | Dossier des copies `nasboard-AAAAMMJJ-HHMMSS.db`. Le placer sur un autre disque protège aussi d'une panne de celui de `/config`. |
+
 ## Serveur et sécurité
 
 | Variable | Défaut | Rôle |

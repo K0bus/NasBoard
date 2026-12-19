@@ -1,10 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppContext } from '../../app.js';
 import { requireAdmin } from '../../auth/plugin.js';
+import { type DiskUsage, diskUsage } from '../../lib/disk.js';
 
 export function registerIndexApi(app: FastifyInstance, ctx: AppContext): void {
   app.get('/api/index', async () => ({
     ...ctx.fileIndex.stats(),
+    disk: await diskUsage(ctx.config.dataRoot).catch((): DiskUsage | null => null),
     queue: ctx.scanQueue.status(),
     recentScans: ctx.fileIndex.recentScans(10),
   }));

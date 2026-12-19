@@ -8,6 +8,7 @@ import { registerAuth } from './auth/plugin.js';
 import { SessionStore } from './auth/sessions.js';
 import { UserStore } from './auth/users.js';
 import type { Config } from './config.js';
+import { DbBackup } from './db/backup.js';
 import type { Db } from './db/index.js';
 import { DeletionService } from './deletions/service.js';
 import { FileRemover } from './deletions/trash.js';
@@ -45,6 +46,7 @@ export interface AppContext {
   kumaCache: KumaCache;
   remover: FileRemover;
   deletions: DeletionService;
+  backups: DbBackup;
 }
 
 declare module 'fastify' {
@@ -138,6 +140,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     kumaCache: new KumaCache(registry.kuma),
     remover,
     deletions,
+    backups: new DbBackup(db, config.backup, app.log),
   };
   app.decorate('nasboard', ctx);
 
@@ -168,11 +171,26 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
   let trashTimer: NodeJS.Timeout | undefined;
 
+  const backupIfDue = async () => {
+    try {
+      await ctx.backups.runIfDue();
+    } catch (err) {
+      app.log.error({ err: (err as Error).message }, 'database backup failed');
+    }
+  };
+  let backupTimer: NodeJS.Timeout | undefined;
+
   if (deps.startPolling !== false) {
     app.addHook('onReady', async () => {
       void purgeTrash();
       trashTimer = setInterval(() => void purgeTrash(), 6 * 3_600_000);
       trashTimer.unref();
+      if (ctx.backups.enabled) {
+        void backupIfDue();
+        // Checked hourly: a backup is taken once the latest one is a day old.
+        backupTimer = setInterval(() => void backupIfDue(), 3_600_000);
+        backupTimer.unref();
+      }
       poller.start();
       scanQueue.start();
       // Without a startup scan, compute once from the existing index.
@@ -184,11 +202,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.addHook('onClose', async () => {
     clearInterval(purge);
     clearInterval(trashTimer);
+    clearInterval(backupTimer);
     await deletions.idle(); // never stop in the middle of a deletion
     poller.stop();
     scanQueue.stop();
     await scanQueue.idle(); // never close the database under a running scan
     await orphans.idle();
+    await ctx.backups.idle(); // a backup reads the database until it is done
     db.close();
   });
   return app;

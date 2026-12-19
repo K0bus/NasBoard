@@ -1,5 +1,6 @@
 import type { User } from '../auth/users.js';
 import type { ServiceStatus, StatusSource } from '../connectors/types.js';
+import { DiskPanel, type DiskPanelProps } from './disk-panel.js';
 import { IndexPanel, type IndexPanelProps } from './index-panel.js';
 import { Layout } from './layout.js';
 import { OrphansSummary, type OrphansViewProps } from './orphans.js';
@@ -7,6 +8,7 @@ import { StatusGrid } from './status-cards.js';
 
 export function DashboardPage({
   index,
+  disk,
   orphans,
   user,
   ...props
@@ -14,6 +16,7 @@ export function DashboardPage({
   statuses: ServiceStatus[];
   pending: StatusSource[];
   index: IndexPanelProps;
+  disk: DiskPanelProps;
   orphans: OrphansViewProps;
   user?: User;
 }) {
@@ -30,6 +33,9 @@ export function DashboardPage({
         <StatusGrid {...props} />
       </section>
       <h1>Stockage</h1>
+      <section hx-get="/fragments/disk" hx-trigger="every 60s" hx-swap="innerHTML">
+        <DiskPanel {...disk} />
+      </section>
       <section hx-get="/fragments/index" hx-trigger="every 15s" hx-swap="innerHTML">
         <IndexPanel {...index} />
       </section>

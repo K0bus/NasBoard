@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 — 2026-12-19
+
+- Sauvegarde automatique de la base : une copie par jour, faite à chaud, dans
+  `/config/backups`, conservée `BACKUP_KEEP_DAYS` jours (14 par défaut, `0` pour désactiver).
+  Les admins voient la date de la dernière copie sur la page Services.
+- Page Services : panneau « Espace disque » (utilisé, libre, total de `DATA_ROOT`) avec une
+  jauge qui passe à l'orange à 80 % et au rouge à 90 %. Aussi dans `/api/index` (`disk`).
+
 ## 1.2.0 — 2026-12-19
 
 - Mode sombre : même verre dépoli sur un fond indigo, couleurs de texte et de statut

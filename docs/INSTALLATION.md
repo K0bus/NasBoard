@@ -128,9 +128,11 @@ généralement `1000:1000`. Même règle : `torrents` et `media` sur le même sy
 ## Mettre à jour, sauvegarder, désinstaller
 
 - **Mise à jour** : `docker compose pull && docker compose up -d`. Les migrations de la base
-  s'appliquent au démarrage. Épingler une version (`NASBOARD_TAG=1.0`) évite les surprises.
-- **Sauvegarde** : le dossier `/config` (`nasboard.db`, avec `-wal`/`-shm` si présents),
-  conteneur arrêté. Tout le reste se reconstruit (index, orphelins).
+  s'appliquent au démarrage. Épingler une version (`NASBOARD_TAG=1.3`) évite les surprises.
+- **Sauvegarde** : NasBoard copie sa base chaque jour dans `/config/backups`
+  (`BACKUP_KEEP_DAYS`, 14 jours par défaut). La dernière date est affichée aux admins sur la page
+  Services. Pour restaurer : conteneur arrêté, remplacer `nasboard.db` par une copie et
+  supprimer `nasboard.db-wal`/`-shm`. Tout le reste se reconstruit (index, orphelins).
 - **Corbeille** : `DATA_ROOT/.nasboard-trash` se vide seule après `TRASH_DAYS` jours ; elle peut
   être supprimée à la main.
 - **Désinstaller** : supprimer le conteneur, `/config` et, s'il existe,
