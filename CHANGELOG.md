@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 — 2026-12-19
+
+Nouvelle interface « verre dépoli ».
+
+- Thème clair glassmorphism : fond pastel animé, surfaces translucides, polices Inter et
+  Outfit hébergées par l'app (aucune requête externe).
+- Animations au clic (pression, onde depuis le pointeur), survols, apparition des pages ;
+  toutes coupées si « réduire les animations » est actif.
+- Navigation avec icônes et onglet actif ; sur mobile, barre d'onglets en bas de l'écran.
+- Cibles tactiles de 44 px, tableaux défilants, grilles adaptatives.
+- Le mode sombre automatique est retiré.
+
 ## 1.0.0 — 2026-12-19
 
 Première version complète de la spécification.
