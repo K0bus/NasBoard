@@ -3,8 +3,8 @@
 Tableau de bord léger pour un homelab (Unraid en priorité) : état de Radarr, Sonarr, qBittorrent,
 Jellyfin, Seerr et Uptime Kuma, puis détection des fichiers et torrents orphelins.
 
-> État : **étapes 1 à 6** de la spécification (connecteurs en lecture seule, index des fichiers,
-> calcul des orphelins, comptes et rôles).
+> État : **étapes 1 à 7** de la spécification (connecteurs en lecture seule, index des fichiers,
+> calcul des orphelins, comptes et rôles, page d'accueil).
 > Pas encore d'authentification intégrée : à placer **derrière un proxy authentifiant**
 > (Authentik, Authelia…) et sans publier le port sur l'hôte.
 
@@ -84,6 +84,19 @@ un torrent et ses données : 0 tant qu'un cross-seed ou un fichier média garde 
 Garde-fous : le calcul échoue (et le rapport précédent reste affiché) si un service ne répond
 pas, si Radarr ou Sonarr ne renvoie aucun fichier, si plus de 20 % de leurs fichiers sont
 absents de l'index (correspondance de chemins à revoir) ou avant le premier scan complet.
+
+## Page d'accueil
+
+La page d'accueil liste les apps du NAS par catégorie, avec pour chacune l'état, l'uptime sur
+24 h, le temps de réponse et les dernières pulsations d'Uptime Kuma (status page publique,
+interrogée au plus toutes les 30 s). Une app est reliée au moniteur Kuma de même nom, ou à
+celui choisi dans sa fiche ; les moniteurs sans app restent affichés à part.
+
+Les administrateurs gèrent le catalogue sur **Gérer les apps** : ajout, modification, ordre,
+apps réservées aux administrateurs, création depuis les moniteurs Kuma, import et export JSON
+(le réglage `applications` de Kboard est accepté). Seules les adresses `http(s)` sont admises.
+
+Le tableau de bord des services (*arr, qBittorrent, Jellyfin, index) est passé sur `/services`.
 
 ## Comptes et rôles
 

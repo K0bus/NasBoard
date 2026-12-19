@@ -1,5 +1,6 @@
 import type { Children } from '@kitajs/html';
 import type { User } from '../auth/users.js';
+import { asset } from '../lib/assets.js';
 
 export function Layout({
   title,
@@ -19,8 +20,8 @@ export function Layout({
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <title safe>{title}</title>
           <meta name="htmx-config" content='{"includeIndicatorStyles":false}' />
-          <link rel="stylesheet" href="/static/app.css" />
-          <script src="/static/vendor/htmx.min.js" defer></script>
+          <link rel="stylesheet" href={asset('app.css')} />
+          <script src={asset('vendor/htmx.min.js')} defer></script>
         </head>
         <body>
           <header class="topbar">
@@ -30,7 +31,8 @@ export function Layout({
             {user ? (
               <>
                 <nav>
-                  <a href="/">Tableau de bord</a>
+                  <a href="/">Accueil</a>
+                  <a href="/services">Services</a>
                   <a href="/orphans">Orphelins</a>
                   {user.role === 'admin' ? <a href="/users">Utilisateurs</a> : ''}
                 </nav>

@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import formbody from '@fastify/formbody';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { AppStore } from './apps/store.js';
 import { AuditLog } from './auth/audit.js';
 import { registerAuth } from './auth/plugin.js';
 import { SessionStore } from './auth/sessions.js';
@@ -12,6 +13,7 @@ import { FileIndex } from './index/file-index.js';
 import { ScanQueue } from './index/scan-queue.js';
 import { OrphanService } from './orphans/service.js';
 import { registerRoutes } from './routes/index.js';
+import { KumaCache } from './services/kuma-cache.js';
 import { createRegistry, type Registry } from './services/registry.js';
 import { StatusPoller } from './services/status-poller.js';
 
@@ -35,6 +37,8 @@ export interface AppContext {
   users: UserStore;
   sessions: SessionStore;
   audit: AuditLog;
+  apps: AppStore;
+  kumaCache: KumaCache;
 }
 
 declare module 'fastify' {
@@ -108,6 +112,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     users,
     sessions,
     audit,
+    apps: new AppStore(db),
+    kumaCache: new KumaCache(registry.kuma),
   };
   app.decorate('nasboard', ctx);
 

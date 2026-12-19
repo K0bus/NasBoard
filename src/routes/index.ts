@@ -6,6 +6,7 @@ import { registerStatusApi } from './api/status.js';
 import { registerAuthRoutes } from './auth.js';
 import { registerDashboardRoutes } from './dashboard.js';
 import { registerHealthRoutes } from './health.js';
+import { registerHomeRoutes } from './home.js';
 import { registerOrphanRoutes } from './orphans.js';
 import { registerWebhookRoutes } from './webhooks.js';
 
@@ -16,6 +17,7 @@ export function registerRoutes(app: FastifyInstance, ctx: AppContext): void {
   registerIndexApi(app, ctx);
   registerOrphansApi(app, ctx);
   registerWebhookRoutes(app, ctx);
+  registerHomeRoutes(app, ctx);
   registerDashboardRoutes(app, ctx);
   registerOrphanRoutes(app, ctx);
 }

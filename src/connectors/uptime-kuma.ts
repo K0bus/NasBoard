@@ -31,7 +31,11 @@ export interface KumaMonitor {
   lastCheck?: string;
   pingMs?: number;
   message?: string;
+  /** Most recent heartbeats, oldest first (at most HISTORY_LENGTH). */
+  history: { state: MonitorState; time: string }[];
 }
+
+export const HISTORY_LENGTH = 40;
 
 const STATES: MonitorState[] = ['down', 'up', 'pending', 'maintenance'];
 
@@ -68,6 +72,10 @@ export class UptimeKumaClient implements StatusSource {
           lastCheck: last?.time,
           pingMs: last?.ping ?? undefined,
           message: last?.msg || undefined,
+          history: list.slice(-HISTORY_LENGTH).map((b) => ({
+            state: STATES[b.status] ?? 'unknown',
+            time: b.time,
+          })),
         });
       }
     }

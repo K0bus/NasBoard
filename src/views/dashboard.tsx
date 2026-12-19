@@ -18,7 +18,7 @@ export function DashboardPage({
   user?: User;
 }) {
   return (
-    <Layout title="NasBoard" user={user}>
+    <Layout title="Services — NasBoard" user={user}>
       <h1>Services</h1>
       <section
         class="grid"

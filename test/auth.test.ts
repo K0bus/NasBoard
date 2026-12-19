@@ -134,7 +134,7 @@ describe('access control', () => {
 
   it('keeps viewers away from admin actions and hides their buttons', async () => {
     const viewer = cookieOf(await login('lecteur', VIEWER_PW));
-    const home = await as(viewer, { url: '/' });
+    const home = await as(viewer, { url: '/services' });
     expect(home.statusCode).toBe(200);
     expect(home.body).not.toContain('Scanner maintenant');
     expect(home.body).not.toContain('href="/users"');

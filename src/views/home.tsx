@@ -1,0 +1,192 @@
+import type { HomeModel, Tile } from '../apps/home.js';
+import { hueClass, monogram } from '../apps/home.js';
+import type { User } from '../auth/users.js';
+import type { KumaMonitor, MonitorState } from '../connectors/uptime-kuma.js';
+import { formatRelative } from '../lib/format.js';
+import { Layout } from './layout.js';
+
+const STATE_LABEL: Record<MonitorState, string> = {
+  up: 'En ligne',
+  down: 'Hors ligne',
+  pending: 'En attente',
+  maintenance: 'Maintenance',
+  unknown: 'Inconnu',
+};
+
+export interface HomeProps {
+  model: HomeModel;
+  kuma: { configured: boolean; error?: string; fetchedAt?: string };
+  isAdmin: boolean;
+  appCount: number;
+}
+
+function percent(ratio: number | undefined): string {
+  if (ratio === undefined) return '—';
+  const p = ratio * 100;
+  return `${p >= 99.95 || p === 0 ? p.toFixed(0) : p.toFixed(p >= 99 ? 2 : 1)} %`;
+}
+
+function Beats({ monitor }: { monitor: KumaMonitor }) {
+  return (
+    <div class="beats" aria-hidden="true">
+      {monitor.history.map((b) => (
+        <span class={`beat ${b.state}`} title={`${b.time} — ${STATE_LABEL[b.state]}`} />
+      ))}
+    </div>
+  );
+}
+
+function MonitorLine({ monitor }: { monitor?: KumaMonitor }) {
+  if (!monitor) return <p class="tile-status muted">Pas de suivi Kuma</p>;
+  return (
+    <>
+      <p class="tile-status">
+        <span class={`dot ${monitor.state}`} />
+        <span safe>{STATE_LABEL[monitor.state]}</span>
+        <span class="muted" safe>
+          {' '}
+          · {percent(monitor.uptime24h)} sur 24 h
+          {monitor.pingMs !== undefined ? ` · ${Math.round(monitor.pingMs)} ms` : ''}
+        </span>
+      </p>
+      {monitor.state === 'down' && monitor.message ? (
+        <p class="tile-message error" safe>
+          {monitor.message}
+        </p>
+      ) : (
+        ''
+      )}
+      <Beats monitor={monitor} />
+    </>
+  );
+}
+
+function TileCard({ tile }: { tile: Tile }) {
+  const { app, monitor } = tile;
+  const icon = (
+    <span class={`app-icon ${app.icon ? '' : hueClass(app.name)}`} aria-hidden="true" safe>
+      {app.icon ?? monogram(app.name)}
+    </span>
+  );
+  const head = (
+    <span class="tile-head">
+      {icon}
+      <span class="tile-title">
+        <strong safe>{app.name}</strong>
+        <span class="muted tile-sub" safe>
+          {app.description ?? (app.url ? new URL(app.url).host : '')}
+        </span>
+      </span>
+    </span>
+  );
+  return (
+    <article class={`tile state-${monitor?.state ?? 'none'}`}>
+      {app.url ? (
+        <a class="tile-link" href={app.url} target="_blank" rel="noopener noreferrer">
+          {head}
+        </a>
+      ) : (
+        head
+      )}
+      <MonitorLine monitor={monitor} />
+    </article>
+  );
+}
+
+/** The refreshed part of the home page. */
+export function HomeContent({ model, kuma, isAdmin, appCount }: HomeProps) {
+  const s = model.summary;
+  return (
+    <>
+      <p class="home-summary">
+        {kuma.configured && s.total > 0 ? (
+          <span class={s.down > 0 ? 'error' : 'ok-text'} safe>
+            {s.down > 0
+              ? `${s.down} service(s) hors ligne sur ${s.total}`
+              : `${s.up}/${s.total} services en ligne`}
+          </span>
+        ) : (
+          ''
+        )}
+        {kuma.error ? (
+          <span class="error" safe>
+            {' '}
+            Uptime Kuma injoignable ({kuma.error}) : statuts du{' '}
+            {kuma.fetchedAt ? formatRelative(kuma.fetchedAt) : '—'}.
+          </span>
+        ) : (
+          ''
+        )}
+      </p>
+      {appCount === 0 ? (
+        <p class="muted">
+          Aucune app pour l'instant.{' '}
+          {isAdmin ? <a href="/apps">Ajouter des apps</a> : 'Un administrateur peut en ajouter.'}
+        </p>
+      ) : (
+        ''
+      )}
+      {model.groups.map((g) => (
+        <section class="app-group">
+          {g.category ? (
+            <h2 class="section" safe>
+              {g.category}
+            </h2>
+          ) : (
+            ''
+          )}
+          <div class="tiles">
+            {g.tiles.map((t) => (
+              <TileCard tile={t} />
+            ))}
+          </div>
+        </section>
+      ))}
+      {model.unlinked.length > 0 ? (
+        <section class="app-group">
+          <h2 class="section">Autres services surveillés</h2>
+          <div class="tiles">
+            {model.unlinked.map((m) => (
+              <article class={`tile state-${m.state}`}>
+                <span class="tile-head">
+                  <span class={`app-icon ${hueClass(m.name)}`} aria-hidden="true" safe>
+                    {monogram(m.name)}
+                  </span>
+                  <span class="tile-title">
+                    <strong safe>{m.name}</strong>
+                    <span class="muted tile-sub" safe>
+                      {m.group}
+                    </span>
+                  </span>
+                </span>
+                <MonitorLine monitor={m} />
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : (
+        ''
+      )}
+    </>
+  );
+}
+
+export function HomePage(props: HomeProps & { user?: User }) {
+  return (
+    <Layout title="Accueil — NasBoard" user={props.user}>
+      <div class="page-head">
+        <h1>Applications</h1>
+        {props.isAdmin ? (
+          <a class="button" href="/apps">
+            Gérer les apps
+          </a>
+        ) : (
+          ''
+        )}
+      </div>
+      <div hx-get="/fragments/home" hx-trigger="every 30s" hx-swap="innerHTML">
+        <HomeContent {...props} />
+      </div>
+    </Layout>
+  );
+}

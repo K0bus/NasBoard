@@ -59,7 +59,7 @@ describe('app', () => {
 
   it('renders the dashboard with an empty state', async () => {
     const app = await makeApp();
-    const res = await app.inject('/');
+    const res = await app.inject('/services');
     expect(res.headers['content-type']).toContain('text/html');
     expect(res.body).toContain('Aucun service configuré');
   });
@@ -113,7 +113,7 @@ describe('app', () => {
 describe('index panel', () => {
   it('renders the file index and accepts a manual scan', async () => {
     const app = await makeApp();
-    const page = await app.inject('/');
+    const page = await app.inject('/services');
     expect(page.body).toContain('Index des fichiers');
     expect(page.body).toContain('jamais');
     const scan = await app.inject({ method: 'POST', url: '/api/index/scan' });

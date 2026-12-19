@@ -5,7 +5,7 @@ import { IndexPanel } from '../views/index-panel.js';
 import { StatusGrid } from '../views/status-cards.js';
 
 export function registerDashboardRoutes(app: FastifyInstance, ctx: AppContext): void {
-  app.get('/', async (req, reply) => {
+  app.get('/services', async (req, reply) => {
     const canAdmin = req.user?.role === 'admin';
     const html = await (
       <DashboardPage
