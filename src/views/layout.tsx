@@ -1,6 +1,15 @@
 import type { Children } from '@kitajs/html';
+import type { User } from '../auth/users.js';
 
-export function Layout({ title, children }: { title: string; children: Children }) {
+export function Layout({
+  title,
+  user,
+  children,
+}: {
+  title: string;
+  user?: User;
+  children: Children;
+}) {
   return (
     <>
       {'<!doctype html>'}
@@ -9,6 +18,7 @@ export function Layout({ title, children }: { title: string; children: Children 
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <title safe>{title}</title>
+          <meta name="htmx-config" content='{"includeIndicatorStyles":false}' />
           <link rel="stylesheet" href="/static/app.css" />
           <script src="/static/vendor/htmx.min.js" defer></script>
         </head>
@@ -17,10 +27,25 @@ export function Layout({ title, children }: { title: string; children: Children 
             <a class="brand" href="/">
               NasBoard
             </a>
-            <nav>
-              <a href="/">Tableau de bord</a>
-              <a href="/orphans">Orphelins</a>
-            </nav>
+            {user ? (
+              <>
+                <nav>
+                  <a href="/">Tableau de bord</a>
+                  <a href="/orphans">Orphelins</a>
+                  {user.role === 'admin' ? <a href="/users">Utilisateurs</a> : ''}
+                </nav>
+                <form class="session" method="post" action="/logout">
+                  <a class="account-link" href="/account" safe>
+                    {user.username}
+                  </a>
+                  <button type="submit" class="link">
+                    Déconnexion
+                  </button>
+                </form>
+              </>
+            ) : (
+              ''
+            )}
           </header>
           <main>{children}</main>
         </body>

@@ -20,6 +20,7 @@
     "format": "biome check --write ."
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.6",
     "@fastify/formbody": "^9.0.2",
     "@fastify/static": "^11.0.0",
     "@kitajs/html": "^4.2.13",

@@ -2,6 +2,10 @@ import { join } from 'node:path';
 import formbody from '@fastify/formbody';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { AuditLog } from './auth/audit.js';
+import { registerAuth } from './auth/plugin.js';
+import { SessionStore } from './auth/sessions.js';
+import { UserStore } from './auth/users.js';
 import type { Config } from './config.js';
 import type { Db } from './db/index.js';
 import { FileIndex } from './index/file-index.js';
@@ -28,6 +32,9 @@ export interface AppContext {
   fileIndex: FileIndex;
   scanQueue: ScanQueue;
   orphans: OrphanService;
+  users: UserStore;
+  sessions: SessionStore;
+  audit: AuditLog;
 }
 
 declare module 'fastify' {
@@ -87,16 +94,35 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const orphans = new OrphanService(db, registry, fileIndex, app.log);
   // The report follows the index: recompute after every successful scan (requests are merged).
   scanQueue.onScanFinished((r) => void orphans.request(`scan:${r.kind}`));
-  const ctx: AppContext = { config, db, registry, poller, fileIndex, scanQueue, orphans };
+  const users = new UserStore(db);
+  const sessions = new SessionStore(db, users, config.session);
+  const audit = new AuditLog(db);
+  const ctx: AppContext = {
+    config,
+    db,
+    registry,
+    poller,
+    fileIndex,
+    scanQueue,
+    orphans,
+    users,
+    sessions,
+    audit,
+  };
   app.decorate('nasboard', ctx);
 
   await app.register(formbody);
+  await registerAuth(app, { users, sessions, audit, ttlDays: config.session.ttlDays });
   await app.register(fastifyStatic, {
     root: join(import.meta.dirname, '..', 'public'),
     prefix: '/static/',
     maxAge: '1h',
   });
   registerRoutes(app, ctx);
+
+  sessions.purgeExpired();
+  const purge = setInterval(() => sessions.purgeExpired(), 3_600_000);
+  purge.unref();
 
   if (deps.startPolling !== false) {
     app.addHook('onReady', async () => {
@@ -109,6 +135,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     });
   }
   app.addHook('onClose', async () => {
+    clearInterval(purge);
     poller.stop();
     scanQueue.stop();
     await scanQueue.idle(); // never close the database under a running scan

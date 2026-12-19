@@ -4,6 +4,7 @@ import { formatBytes, formatRelative } from '../lib/format.js';
 export interface IndexPanelProps {
   stats: IndexStats;
   queue: { running?: { kind: string; since: string }; pending: number; pendingFull: boolean };
+  canAdmin?: boolean;
 }
 
 const AREA_LABEL = { media: 'Médias', torrents: 'Torrents', other: 'Autres' } as const;
@@ -27,7 +28,7 @@ function ScanLine({ label, scan }: { label: string; scan?: ScanResult }) {
   );
 }
 
-export function IndexPanel({ stats, queue }: IndexPanelProps) {
+export function IndexPanel({ stats, queue, canAdmin }: IndexPanelProps) {
   const busy = queue.running
     ? `Scan ${queue.running.kind === 'full' ? 'complet' : 'ciblé'} en cours…`
     : queue.pendingFull || queue.pending > 0
@@ -37,15 +38,19 @@ export function IndexPanel({ stats, queue }: IndexPanelProps) {
     <article class="card index-card">
       <header>
         <h2>Index des fichiers</h2>
-        <button
-          type="button"
-          class="button"
-          hx-post="/api/index/scan"
-          hx-swap="none"
-          disabled={Boolean(queue.running)}
-        >
-          Scanner maintenant
-        </button>
+        {canAdmin ? (
+          <button
+            type="button"
+            class="button"
+            hx-post="/api/index/scan"
+            hx-swap="none"
+            disabled={Boolean(queue.running)}
+          >
+            Scanner maintenant
+          </button>
+        ) : (
+          ''
+        )}
       </header>
       <dl class="metrics">
         <div>

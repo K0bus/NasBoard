@@ -1,3 +1,4 @@
+import type { User } from '../auth/users.js';
 import { formatBytes, formatDuration, formatRelative } from '../lib/format.js';
 import type { OrphanReport, TorrentVerdict } from '../orphans/compute.js';
 import type { OrphanRun } from '../orphans/service.js';
@@ -7,6 +8,7 @@ export interface OrphansViewProps {
   report?: OrphanReport;
   lastRun?: OrphanRun;
   status: { running: boolean; pending: boolean };
+  canAdmin?: boolean;
 }
 
 const n = (x: number) => x.toLocaleString('fr-FR');
@@ -42,15 +44,19 @@ export function OrphansSummary(props: OrphansViewProps & { detailsLink?: boolean
     <article class="card index-card">
       <header>
         <h2>Orphelins</h2>
-        <button
-          type="button"
-          class="button"
-          hx-post="/api/orphans/compute"
-          hx-swap="none"
-          disabled={props.status.running}
-        >
-          Recalculer
-        </button>
+        {props.canAdmin ? (
+          <button
+            type="button"
+            class="button"
+            hx-post="/api/orphans/compute"
+            hx-swap="none"
+            disabled={props.status.running}
+          >
+            Recalculer
+          </button>
+        ) : (
+          ''
+        )}
       </header>
       {s ? (
         <dl class="metrics">
@@ -213,12 +219,12 @@ function PathTable({ rows }: { rows: { path: string; size: number; extra?: strin
   );
 }
 
-export function OrphansPage(props: OrphansViewProps) {
+export function OrphansPage(props: OrphansViewProps & { user?: User }) {
   const r = props.report;
   const orphanTorrents = r?.torrents.filter((t) => t.status === 'orphan') ?? [];
   const pendingTorrents = r?.torrents.filter((t) => t.status === 'pending') ?? [];
   return (
-    <Layout title="Orphelins — NasBoard">
+    <Layout title="Orphelins — NasBoard" user={props.user}>
       <h1>Orphelins</h1>
       <section hx-get="/fragments/orphans-summary" hx-trigger="every 15s" hx-swap="innerHTML">
         <OrphansSummary {...props} />

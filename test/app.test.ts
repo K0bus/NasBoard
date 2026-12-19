@@ -1,3 +1,4 @@
+import type { InjectOptions } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
@@ -21,6 +22,7 @@ afterEach(async () => {
   close = undefined;
 });
 
+/** An app with a signed-in admin: every inject carries its session cookie and a same-site Origin. */
 async function makeApp(registry?: Registry) {
   const app = await buildApp({
     config: loadConfig({ LOG_LEVEL: 'warn' }),
@@ -29,7 +31,22 @@ async function makeApp(registry?: Registry) {
     startPolling: false,
   });
   close = () => app.close();
-  return app;
+  const admin = await app.nasboard.users.create('admin', 'correct-horse-battery', 'admin');
+  const token = app.nasboard.sessions.create(admin.id, {});
+  const raw = app.inject.bind(app);
+  const inject = (opts: string | InjectOptions) => {
+    const o = typeof opts === 'string' ? { url: opts } : opts;
+    return raw({
+      ...o,
+      headers: {
+        host: 'nasboard.test',
+        origin: 'http://nasboard.test',
+        cookie: `nasboard_session=${token}`,
+        ...o.headers,
+      },
+    });
+  };
+  return Object.assign(app, { inject }) as typeof app;
 }
 
 describe('app', () => {

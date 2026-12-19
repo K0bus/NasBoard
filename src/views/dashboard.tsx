@@ -1,3 +1,4 @@
+import type { User } from '../auth/users.js';
 import type { ServiceStatus, StatusSource } from '../connectors/types.js';
 import { IndexPanel, type IndexPanelProps } from './index-panel.js';
 import { Layout } from './layout.js';
@@ -7,15 +8,17 @@ import { StatusGrid } from './status-cards.js';
 export function DashboardPage({
   index,
   orphans,
+  user,
   ...props
 }: {
   statuses: ServiceStatus[];
   pending: StatusSource[];
   index: IndexPanelProps;
   orphans: OrphansViewProps;
+  user?: User;
 }) {
   return (
-    <Layout title="NasBoard">
+    <Layout title="NasBoard" user={user}>
       <h1>Services</h1>
       <section
         class="grid"

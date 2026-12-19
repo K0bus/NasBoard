@@ -3,8 +3,15 @@ import type { AppContext } from '../app.js';
 import { OrphansPage, OrphansSummary } from '../views/orphans.js';
 
 export function registerOrphanRoutes(app: FastifyInstance, ctx: AppContext): void {
-  app.get('/orphans', async (_req, reply) => {
-    const html = await (<OrphansPage {...ctx.orphans.latest()} status={ctx.orphans.status()} />);
+  app.get('/orphans', async (req, reply) => {
+    const html = await (
+      <OrphansPage
+        {...ctx.orphans.latest()}
+        status={ctx.orphans.status()}
+        canAdmin={req.user?.role === 'admin'}
+        user={req.user}
+      />
+    );
     return reply.type('text/html; charset=utf-8').send(html);
   });
 
@@ -16,6 +23,7 @@ export function registerOrphanRoutes(app: FastifyInstance, ctx: AppContext): voi
           {...ctx.orphans.latest()}
           status={ctx.orphans.status()}
           detailsLink={req.query.details === '1'}
+          canAdmin={req.user?.role === 'admin'}
         />
       );
       return reply.type('text/html; charset=utf-8').send(html);

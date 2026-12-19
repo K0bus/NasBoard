@@ -3,8 +3,8 @@
 Tableau de bord léger pour un homelab (Unraid en priorité) : état de Radarr, Sonarr, qBittorrent,
 Jellyfin, Seerr et Uptime Kuma, puis détection des fichiers et torrents orphelins.
 
-> État : **étapes 1 à 5** de la spécification (connecteurs en lecture seule, index des fichiers,
-> calcul des orphelins).
+> État : **étapes 1 à 6** de la spécification (connecteurs en lecture seule, index des fichiers,
+> calcul des orphelins, comptes et rôles).
 > Pas encore d'authentification intégrée : à placer **derrière un proxy authentifiant**
 > (Authentik, Authelia…) et sans publier le port sur l'hôte.
 
@@ -84,6 +84,33 @@ un torrent et ses données : 0 tant qu'un cross-seed ou un fichier média garde 
 Garde-fous : le calcul échoue (et le rapport précédent reste affiché) si un service ne répond
 pas, si Radarr ou Sonarr ne renvoie aucun fichier, si plus de 20 % de leurs fichiers sont
 absents de l'index (correspondance de chemins à revoir) ou avant le premier scan complet.
+
+## Comptes et rôles
+
+Comptes locaux, en plus d'Authentik placé devant par Traefik :
+
+- **Administrateur** : lance scans et calculs, gère les comptes (page *Utilisateurs*), et plus
+  tard les suppressions.
+- **Lecteur** : consulte tout, ne déclenche rien.
+
+Créer le premier administrateur (le mot de passe est demandé sans écho) :
+
+```bash
+docker exec -it nasboard node dist/cli.js user:create <nom>
+```
+
+Autres commandes : `user:list`, `user:password <nom>` (mot de passe oublié),
+`user:enable <nom>`, `user:create <nom> --role viewer`.
+
+Sécurité :
+- mots de passe en argon2id (natif Node, sans module compilé), 10 caractères minimum ;
+- sessions en base, dont seul le SHA-256 du jeton est stocké ; cookie `HttpOnly`, `SameSite=Lax`,
+  `Secure` derrière HTTPS ; 30 jours maximum, 7 jours d'inactivité
+  (`SESSION_TTL_DAYS`, `SESSION_IDLE_DAYS`) ;
+- toute requête qui modifie quelque chose doit venir du site lui-même (en-tête `Origin`) ;
+- après 5 échecs de connexion par adresse ou par compte, délai croissant (jusqu'à 15 min) ;
+- journal des connexions et des changements de comptes, visible par les administrateurs ;
+- en-têtes CSP, `X-Frame-Options`, `nosniff`.
 
 ## Déploiement
 
