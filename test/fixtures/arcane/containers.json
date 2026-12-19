@@ -1,0 +1,54 @@
+{
+  "data": [
+    {
+      "id": "aaaaaaaaaaaa1111111111111111111111111111111111111111111111111111",
+      "names": ["/sonarr"],
+      "image": "lscr.io/linuxserver/sonarr:latest",
+      "state": "running",
+      "status": "Up 2 days",
+      "labels": {
+        "com.docker.compose.project": "media",
+        "com.docker.compose.service": "sonarr",
+        "traefik.http.routers.sonarr.rule": "Host(`arr.example.com`) && PathPrefix(`/sonarr`)",
+        "traefik.http.middlewares.auth.basicauth.users": "admin:$apr1$label-secret"
+      },
+      "mounts": [{ "Source": "/mnt/user/secret-mount" }],
+      "hostConfig": { "NetworkMode": "media" }
+    },
+    {
+      "id": "bbbbbbbbbbbb2222222222222222222222222222222222222222222222222222",
+      "names": ["/radarr"],
+      "image": "lscr.io/linuxserver/radarr:latest",
+      "state": "restarting",
+      "status": "Restarting (1) 5 seconds ago",
+      "labels": {
+        "com.docker.compose.project": "media",
+        "com.docker.compose.service": "radarr"
+      }
+    },
+    {
+      "id": "cccccccccccc3333333333333333333333333333333333333333333333333333",
+      "names": ["/media-db-init"],
+      "image": "postgres:16@sha256:0123456789abcdef",
+      "state": "exited",
+      "status": "Exited (0) 2 days ago",
+      "labels": {
+        "com.docker.compose.project": "media",
+        "com.docker.compose.service": "db-init"
+      }
+    },
+    {
+      "id": "dddddddddddd4444444444444444444444444444444444444444444444444444",
+      "names": ["/media-db"],
+      "image": "postgres:16",
+      "state": "running",
+      "status": "Up About an hour (healthy)",
+      "labels": {
+        "com.docker.compose.project": "media",
+        "com.docker.compose.service": "db"
+      }
+    }
+  ],
+  "pagination": { "totalItems": 6, "hasNextPage": true },
+  "success": true
+}

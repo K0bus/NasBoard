@@ -159,6 +159,53 @@
     input.addEventListener('input', show);
   }
 
+  // Conteneurs: filter the stacks, open or close them all; both survive the 30 s refresh.
+  const stackTools = document.querySelector('[data-stack-tools]');
+  const stackRoot = document.getElementById('containers');
+  if (stackTools && stackRoot) {
+    const search = stackTools.querySelector('input');
+    const select = stackTools.querySelector('select');
+    const count = stackTools.querySelector('[aria-live]');
+    const chosen = new Map(); // stack key → open, as the user left it
+    const apply = () => {
+      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const cards = [...stackRoot.querySelectorAll('.stack-card')];
+      let shown = 0;
+      for (const card of cards) {
+        const key = card.dataset.key ?? '';
+        const text = card.textContent.toLowerCase();
+        const visible =
+          (!select.value || card.dataset[select.value] === '1') &&
+          words.every((w) => text.includes(w));
+        card.hidden = !visible;
+        if (visible) shown++;
+        // While searching, show the matching services; otherwise as the user left the stack.
+        card.open = words.length > 0 || (chosen.get(key) ?? card.dataset.defaultOpen === '1');
+      }
+      count.textContent = shown === cards.length ? '' : `${shown} / ${cards.length}`;
+    };
+    // Clicks (and Enter/Space) on a summary: the card is about to flip.
+    stackRoot.addEventListener('click', (event) => {
+      const summary = event.target instanceof Element ? event.target.closest('summary') : null;
+      const card = summary?.parentElement;
+      if (card?.matches('.stack-card')) chosen.set(card.dataset.key ?? '', !card.open);
+    });
+    for (const button of stackTools.querySelectorAll('button[data-open]')) {
+      button.addEventListener('click', () => {
+        for (const card of stackRoot.querySelectorAll('.stack-card'))
+          chosen.set(card.dataset.key ?? '', button.dataset.open === '1');
+        apply();
+      });
+    }
+    search.addEventListener('input', apply);
+    select.addEventListener('change', apply);
+    document.body.addEventListener('htmx:afterSwap', (event) => {
+      if (event.detail?.target === stackRoot) apply();
+    });
+    stackTools.hidden = false;
+    apply();
+  }
+
   // Selects that apply at once (journal filter); the submit button stays for no-JS.
   for (const select of document.querySelectorAll('select[data-autosubmit]')) {
     select.addEventListener('change', () => select.form?.requestSubmit());

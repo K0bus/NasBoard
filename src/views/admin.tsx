@@ -328,6 +328,14 @@ function ConnectorCard({ c }: { c: ConnectorView }) {
           ) : (
             ''
           )}
+          {c.id === 'arcane' ? (
+            <Hint>
+              Clé créée dans Arcane (Paramètres › Clés API). NasBoard ne fait que lire : limitez-la
+              à la lecture des projets et des conteneurs. Environnement local uniquement.
+            </Hint>
+          ) : (
+            ''
+          )}
         </label>
       )}
       {c.kind !== 'statusPage' && c.hasSecret ? (

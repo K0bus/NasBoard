@@ -18,6 +18,7 @@ export const CONNECTOR_IDS = [
   'jellyfin',
   'seerr',
   'kuma',
+  'arcane',
 ] as const;
 export type ConnectorId = (typeof CONNECTOR_IDS)[number];
 
@@ -29,6 +30,7 @@ export const CONNECTOR_KIND: Record<ConnectorId, 'apiKey' | 'login' | 'statusPag
   jellyfin: 'apiKey',
   seerr: 'apiKey',
   kuma: 'statusPage',
+  arcane: 'apiKey',
 };
 
 export const CONNECTOR_LABEL: Record<ConnectorId, string> = {
@@ -38,6 +40,7 @@ export const CONNECTOR_LABEL: Record<ConnectorId, string> = {
   jellyfin: 'Jellyfin',
   seerr: 'Seerr',
   kuma: 'Uptime Kuma',
+  arcane: 'Arcane',
 };
 
 export interface ConnectorSettings {
@@ -238,6 +241,7 @@ export interface ServiceEndpoints {
   jellyfin?: ApiKeyService;
   seerr?: ApiKeyService;
   kuma?: { url: string; statusPage: string };
+  arcane?: ApiKeyService;
 }
 
 export function endpointOf(

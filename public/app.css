@@ -1062,34 +1062,43 @@ details[open] > :not(summary) {
 .tile:hover .app-icon {
   transform: scale(1.06) rotate(-4deg);
 }
-.app-icon[class*="hue-"] {
+.app-icon[class*="hue-"],
+.svc-icon[class*="hue-"] {
   color: var(--on-accent);
   font-size: 1.05rem;
   border: none;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%);
 }
-.app-icon.hue-0 {
+.app-icon.hue-0,
+.svc-icon.hue-0 {
   background: linear-gradient(135deg, #60a5fa, #1d4ed8);
 }
-.app-icon.hue-1 {
+.app-icon.hue-1,
+.svc-icon.hue-1 {
   background: linear-gradient(135deg, #c084fc, #6d28d9);
 }
-.app-icon.hue-2 {
+.app-icon.hue-2,
+.svc-icon.hue-2 {
   background: linear-gradient(135deg, #f9a8d4, #db2777);
 }
-.app-icon.hue-3 {
+.app-icon.hue-3,
+.svc-icon.hue-3 {
   background: linear-gradient(135deg, #fdb022, #ea580c);
 }
-.app-icon.hue-4 {
+.app-icon.hue-4,
+.svc-icon.hue-4 {
   background: linear-gradient(135deg, #5eead4, #0f766e);
 }
-.app-icon.hue-5 {
+.app-icon.hue-5,
+.svc-icon.hue-5 {
   background: linear-gradient(135deg, #4ade80, #15803d);
 }
-.app-icon.hue-6 {
+.app-icon.hue-6,
+.svc-icon.hue-6 {
   background: linear-gradient(135deg, #7dd3fc, #0369a1);
 }
-.app-icon.hue-7 {
+.app-icon.hue-7,
+.svc-icon.hue-7 {
   background: linear-gradient(135deg, #818cf8, #4338ca);
 }
 .dot {
@@ -1485,5 +1494,175 @@ table.rules td:first-child input {
   }
   .nav-link .label-short {
     display: inline;
+  }
+}
+
+/* ---------- Containers (Arcane) ---------- */
+.ct-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+  margin: 4px 0 14px;
+}
+.ct-summary .big {
+  font-size: 1.15rem;
+}
+.stacks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.stacks > .stack-card {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.stack-card > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 18px;
+  border-radius: var(--r-xl);
+}
+.stack-card > summary::-webkit-details-marker {
+  display: none;
+}
+.stack-card > summary:hover {
+  background: var(--fill-soft);
+}
+.stack-card .chev {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.25s var(--ease);
+}
+.stack-card[open] .chev {
+  transform: rotate(90deg);
+}
+.stacks .stack-card .app-icon {
+  width: 36px;
+  height: 36px;
+  font-size: 0.9rem;
+}
+.stacks .stack-card .app-icon.has-img img {
+  width: 24px;
+  height: 24px;
+}
+.stack-name {
+  font: 600 1.05rem / 1.2 var(--font-display);
+}
+.stack-meta {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.stack-meta .tag {
+  margin: 0;
+}
+.count {
+  padding: 2px 10px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.count.ok {
+  color: var(--ok);
+  background: var(--ok-bg);
+}
+.count.error {
+  color: var(--error);
+  background: var(--error-bg);
+}
+.count.neutral {
+  color: var(--unknown);
+  background: var(--unknown-bg);
+}
+.stack-card.state-error {
+  box-shadow:
+    var(--shadow),
+    inset 0 0 0 1.5px rgb(239 68 68 / 40%);
+}
+.stack-card .table-wrap {
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+}
+.stacks .stack-card th,
+.stacks .stack-card td {
+  padding: 9px 14px;
+  vertical-align: middle;
+}
+.stacks .stack-card td.col-image {
+  min-width: 0;
+  max-width: 15rem;
+  font-size: 0.8rem;
+}
+.stacks .stack-card td.col-access {
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+.svc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 10rem;
+}
+.svc small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.svc-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font: 700 0.8rem / 1 var(--font-display);
+  background: var(--fill-strong);
+  border: 1px solid var(--glass-border);
+}
+.ct-state {
+  white-space: nowrap;
+  font-weight: 500;
+}
+.ct-state.error {
+  color: var(--error);
+}
+.ct-state.neutral {
+  color: var(--muted);
+}
+.tag.ct-update {
+  margin: 0;
+}
+.stack-note {
+  margin: 0;
+  padding: 0 18px 12px;
+}
+.stack-card .table-wrap + .stack-note {
+  padding-top: 10px;
+}
+.ct-footer {
+  margin-top: 18px;
+}
+@media (max-width: 1100px) {
+  .stack-card .col-image {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .stack-card .col-since {
+    display: none;
+  }
+  .stack-card > summary {
+    padding: 12px 14px;
   }
 }

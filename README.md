@@ -2,7 +2,7 @@
 
 Tableau de bord léger pour un serveur multimédia maison (Unraid, Synology, TrueNAS, Linux) :
 état de Radarr, Sonarr, qBittorrent, Jellyfin, Seerr et Uptime Kuma, page d'accueil des apps du
-NAS, et surtout **détection des torrents et fichiers orphelins** (par inode, hardlinks et
+NAS, conteneurs Docker par stack compose (via Arcane), et surtout **détection des torrents et fichiers orphelins** (par inode, hardlinks et
 cross-seed compris), avec suppression manuelle, prévisualisée et journalisée.
 
 - Une image Docker (`ghcr.io/k0bus/nasboard`, amd64/arm64), ~50 Mo de mémoire, SQLite intégré.
@@ -106,6 +106,22 @@ apps réservées aux administrateurs, création depuis les moniteurs Kuma, impor
 (le réglage `applications` de Kboard est accepté). Seules les adresses `http(s)` sont admises.
 
 Le tableau de bord des services (*arr, qBittorrent, Jellyfin, index) est passé sur `/services`.
+
+## Conteneurs
+
+La page **Conteneurs** (administrateurs, connecteur Arcane requis) montre tous les conteneurs
+Docker, groupés par stack compose : état (en marche, sain ou malade, redémarre en boucle, arrêté
+avec son code de sortie), depuis quand, image, mise à jour disponible selon Arcane, et l'adresse
+publique tirée de la règle du routeur Traefik (`Host`, `PathPrefix`). Les stacks à regarder
+passent en tête, dépliées ; un filtre et un choix « à regarder / mises à jour » aident à s'y
+retrouver. Arcane est interrogé au plus toutes les 20 s, la page se rafraîchit toutes les 30 s.
+
+- Un conteneur sorti avec le code 0 (tâche d'init) est « terminé », pas en panne.
+- *Hors Arcane* : conteneurs avec un label compose dont Arcane ne connaît pas le projet (reste
+  d'une ancienne stack ?). *Hors compose* : conteneurs sans label (templates Unraid…).
+- Lecture seule : redémarrer, mettre à jour ou redéployer se fait dans Arcane. Des réponses
+  d'Arcane, NasBoard ne garde que le nom, l'image, l'état et l'adresse Traefik : ni labels, ni
+  variables d'environnement, ni montages n'atteignent le navigateur.
 
 ## Suppressions
 

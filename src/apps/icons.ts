@@ -50,6 +50,7 @@ export const CONNECTOR_ICON: Record<string, string> = {
   jellyfin: 'jellyfin',
   seerr: 'seerr',
   kuma: 'uptime-kuma',
+  arcane: 'docker',
 };
 
 export function connectorIconUrl(id: string): string | undefined {
@@ -59,4 +60,23 @@ export function connectorIconUrl(id: string): string | undefined {
 
 export function iconUrl(slug: string): string {
   return asset(`icons/${slug}.svg`);
+}
+
+/** Last path segment of an image reference, without tag or digest: "lscr.io/x/sonarr:4" → sonarr. */
+function imageBase(image: string): string {
+  return (image.split('@')[0]?.split('/').at(-1) ?? '').split(':')[0] ?? '';
+}
+
+/** Bundled icon of a container: its compose service, its image ("immich-server" → immich), its name. */
+export function containerIcon(c: {
+  service?: string;
+  image: string;
+  name: string;
+}): string | undefined {
+  const base = imageBase(c.image);
+  for (const candidate of [c.service, base, base.split(/[-_]/)[0], c.name]) {
+    const slug = candidate ? iconForName(candidate) : undefined;
+    if (slug) return slug;
+  }
+  return undefined;
 }

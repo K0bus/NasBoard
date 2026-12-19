@@ -85,9 +85,10 @@ signifie « inchangé ».
 | Jellyfin | Clé API (*Tableau de bord › Clés API*). |
 | Seerr | Seerr, Overseerr ou Jellyseerr (port 5055), clé API (*Settings › General*). |
 | Uptime Kuma | Version 1.x et *slug* d'une page de statut publiée (`public` par défaut). Pas de clé. |
+| Arcane | Adresse de l'API (`http://arcane:3552`) et clé API (*Paramètres › Clés API*). NasBoard ne fait que lire : une clé limitée à la lecture des projets et des conteneurs suffit. Seul l'environnement local (`0`) est lu. |
 
 Versions testées : Radarr 7.0, Sonarr 4.0, qBittorrent 5.2, Jellyfin 12.4, Seerr 3.5,
-Uptime Kuma 1.23.
+Uptime Kuma 1.23, Arcane 3.3.
 
 Le calcul des orphelins demande au moins Radarr ou Sonarr. Sans client torrent, NasBoard
 calcule les médias orphelins mais ne dit rien des fichiers de torrents (voir

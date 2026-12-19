@@ -1,0 +1,35 @@
+{
+  "data": [
+    {
+      "id": "eeeeeeeeeeee5555555555555555555555555555555555555555555555555555",
+      "names": ["/immich_server"],
+      "image": "ghcr.io/immich-app/immich-server:v2",
+      "state": "running",
+      "status": "Up 3 weeks (unhealthy)",
+      "labels": {
+        "com.docker.compose.project": "photos",
+        "com.docker.compose.service": "immich-server",
+        "traefik.http.routers.immich.rule": "Host(`<b>immich.example.com`)"
+      }
+    },
+    {
+      "id": "ffffffffffff6666666666666666666666666666666666666666666666666666",
+      "names": ["/old_app"],
+      "image": "sha256:15f5a4aad4c3ba34b9874ddbc7f755b469dbd7b8a9e88c12690c52ef6c72465c",
+      "state": "exited",
+      "status": "Exited (137) 3 months ago",
+      "labels": { "com.docker.compose.project": "legacy", "com.docker.compose.service": "app" }
+    },
+    {
+      "id": "999999999999777777777777777777777777777777777777777777777777777",
+      "names": ["/AdGuard-Home"],
+      "image": "adguard/adguardhome",
+      "state": "running",
+      "status": "Up 2 days",
+      "labels": null,
+      "updateInfo": { "hasUpdate": true, "currentVersion": "v0.107.1", "latestVersion": "v0.107.2" }
+    }
+  ],
+  "pagination": { "totalItems": 6, "hasNextPage": false },
+  "success": true
+}

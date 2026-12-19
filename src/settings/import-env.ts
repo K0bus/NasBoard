@@ -90,6 +90,7 @@ export function readLegacyEnv(env: NodeJS.ProcessEnv): LegacyImport {
 
   const connectors: LegacyImport['connectors'] = {};
   for (const id of CONNECTOR_IDS) {
+    if (id === 'arcane') continue; // added after 2.0: never configured by variables
     const prefix = id.toUpperCase();
     const url = val(env, `${prefix}_URL`);
     if (!url) continue;

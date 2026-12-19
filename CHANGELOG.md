@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.0 — 2026-12-19
+
+- **Conteneurs** (administrateurs) : tous les conteneurs Docker, groupés par stack compose, lus
+  depuis **Arcane** (nouveau connecteur, clé API). Pour chaque service : état et santé, depuis
+  quand, image, mise à jour disponible, adresse publique tirée des labels Traefik. Les stacks en
+  erreur passent en tête ; filtre texte, « à regarder », « mises à jour », tout déplier/replier.
+  Les tâches d'init terminées (code 0) ne comptent pas comme des pannes ; les conteneurs dont
+  Arcane ne connaît pas la stack et ceux sans compose sont regroupés à part.
+- Arcane a aussi sa carte sur **Services** (stacks, conteneurs, en erreur, mises à jour).
+- Lecture seule : seuls le nom, l'image, l'état et l'adresse Traefik sont gardés des réponses
+  d'Arcane (ni labels, ni variables d'environnement, ni montages).
+
 ## 2.0.0 — 2026-12-19
 
 Toute la configuration passe dans l'interface.

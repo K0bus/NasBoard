@@ -1,4 +1,5 @@
-export type ServiceId = 'radarr' | 'sonarr' | 'qbittorrent' | 'jellyfin' | 'seerr' | 'kuma';
+export type ServiceId =
+  'radarr' | 'sonarr' | 'qbittorrent' | 'jellyfin' | 'seerr' | 'kuma' | 'arcane';
 
 export type HealthLevel = 'ok' | 'warning' | 'error' | 'unknown';
 

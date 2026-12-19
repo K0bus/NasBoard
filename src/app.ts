@@ -17,6 +17,7 @@ import { ScanQueue } from './index/scan-queue.js';
 import { KeepStore } from './orphans/keeps.js';
 import { OrphanService } from './orphans/service.js';
 import { registerRoutes } from './routes/index.js';
+import { ContainersCache } from './services/containers-cache.js';
 import { KumaCache } from './services/kuma-cache.js';
 import { createRegistry, type Registry } from './services/registry.js';
 import { StatusPoller } from './services/status-poller.js';
@@ -55,6 +56,7 @@ export interface AppContext {
   audit: AuditLog;
   apps: AppStore;
   kumaCache: KumaCache;
+  containersCache: ContainersCache;
   remover: FileRemover;
   deletions: DeletionService;
   backups: DbBackup;
@@ -173,6 +175,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     audit,
     apps: new AppStore(db),
     kumaCache: new KumaCache(() => registry.kuma),
+    containersCache: new ContainersCache(() => registry.arcane),
     remover,
     deletions,
     backups: new DbBackup(db, backupOptions, app.log),

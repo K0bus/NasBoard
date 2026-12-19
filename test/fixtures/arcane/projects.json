@@ -1,0 +1,40 @@
+{
+  "data": [
+    {
+      "id": "p-media",
+      "name": "media",
+      "status": "partially running",
+      "gitOpsManagedBy": "repo-1",
+      "composeContent": "services: {}",
+      "envContent": "DB_PASSWORD=hunter2-project-env",
+      "runningCount": 2,
+      "serviceCount": 3,
+      "updateInfo": {
+        "status": "has_update",
+        "serviceUpdates": {
+          "sonarr": {
+            "imageRef": "lscr.io/linuxserver/sonarr:latest",
+            "updateInfo": { "hasUpdate": true, "currentVersion": "4.0.19", "latestVersion": "4.0.20" }
+          },
+          "radarr": {
+            "imageRef": "lscr.io/linuxserver/radarr:latest",
+            "updateInfo": { "hasUpdate": false, "currentVersion": "7.0.3", "latestVersion": "7.0.3" }
+          },
+          "db": {
+            "imageRef": "postgres:16",
+            "updateInfo": { "hasUpdate": true, "currentVersion": "16", "latestVersion": "" }
+          }
+        }
+      }
+    },
+    {
+      "id": "p-photos",
+      "name": "photos",
+      "status": "running",
+      "updateInfo": { "status": "up_to_date", "serviceUpdates": {} }
+    },
+    { "id": "p-empty", "name": "empty", "status": "stopped" }
+  ],
+  "pagination": { "totalItems": 3, "hasNextPage": false },
+  "success": true
+}
