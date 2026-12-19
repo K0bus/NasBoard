@@ -106,3 +106,18 @@ describe('index panel', () => {
     expect(api.recentScans[0]).toMatchObject({ kind: 'full', reason: 'manual' });
   });
 });
+
+describe('orphans page', () => {
+  it('renders before the first computation and reports why it cannot run', async () => {
+    const app = await makeApp();
+    expect((await app.inject('/orphans')).body).toContain('Aucun calcul réussi');
+    const run = await app.nasboard.orphans.request('test');
+    expect(run?.error).toContain('scan complet');
+    const page = (await app.inject('/orphans')).body;
+    expect(page).toContain('Dernier calcul échoué');
+    expect((await app.inject({ method: 'POST', url: '/api/orphans/compute' })).statusCode).toBe(
+      202,
+    );
+    await app.nasboard.orphans.idle();
+  });
+});

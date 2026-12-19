@@ -3,7 +3,8 @@
 Tableau de bord léger pour un homelab (Unraid en priorité) : état de Radarr, Sonarr, qBittorrent,
 Jellyfin, Seerr et Uptime Kuma, puis détection des fichiers et torrents orphelins.
 
-> État : **étapes 1 à 4** de la spécification (connecteurs en lecture seule, index des fichiers).
+> État : **étapes 1 à 5** de la spécification (connecteurs en lecture seule, index des fichiers,
+> calcul des orphelins).
 > Pas encore d'authentification intégrée : à placer **derrière un proxy authentifiant**
 > (Authentik, Authelia…) et sans publier le port sur l'hôte.
 
@@ -60,6 +61,29 @@ shfs dépasse 2^53).
 Dans *Settings > Connect > + > Webhook* : déclencheurs *On File Import*, *On File Upgrade*,
 *On Rename*, *On Movie/Series Delete*, *On Movie/Episode File Delete* ; méthode `POST` ;
 URL `http://nasboard:3000/webhooks/radarr?token=<WEBHOOK_TOKEN>` (ou `/sonarr`).
+
+## Orphelins
+
+Recalculés après chaque scan (et sur demande, page **Orphelins**), en comparant l'index aux
+fichiers référencés par Radarr/Sonarr et aux fichiers des torrents qBittorrent. Tout se fait
+**par inode** : un hardlink ou une copie cross-seed de `lnk` compte comme le fichier lui-même.
+
+| Classement | Règle |
+|---|---|
+| Torrent lié | un de ses fichiers est référencé (par chemin ou par inode) |
+| Torrent en attente | téléchargement incomplet, ou encore dans la file d'un *arr |
+| Torrent orphelin | aucun fichier référencé ; « hors *arr » si sa catégorie n'est pas celle d'un *arr |
+| Média orphelin | dans `media`, non référencé, sans inode commun avec un fichier de torrent |
+| Média protégé | non référencé mais ses données sont encore celles d'un torrent : jamais orphelin |
+| Fichier sans torrent | dans `torrents`/`lnk`, ni dans qBittorrent ni référencé |
+
+Les sous-titres, `.nfo` et images rangés dans le dossier d'un film ou d'une série référencés sont
+rattachés à celui-ci. La colonne « Libérable » indique l'espace réellement rendu en supprimant
+un torrent et ses données : 0 tant qu'un cross-seed ou un fichier média garde le même inode.
+
+Garde-fous : le calcul échoue (et le rapport précédent reste affiché) si un service ne répond
+pas, si Radarr ou Sonarr ne renvoie aucun fichier, si plus de 20 % de leurs fichiers sont
+absents de l'index (correspondance de chemins à revoir) ou avant le premier scan complet.
 
 ## Déploiement
 

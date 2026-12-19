@@ -51,6 +51,12 @@ interface ArrHistoryRecord {
   seriesId?: number;
 }
 
+interface ArrDownloadClient {
+  name: string;
+  enable?: boolean;
+  fields?: { name: string; value?: unknown }[];
+}
+
 export interface ArrOptions {
   service: ApiKeyService;
   timeoutMs: number;
@@ -121,6 +127,21 @@ export abstract class ArrClient implements MediaManager {
       }
       if (res.records.length === 0 || page * res.pageSize >= res.totalRecords) return out;
     }
+  }
+
+  async downloadCategories(): Promise<string[]> {
+    const clients = await this.http.json<ArrDownloadClient[]>('/api/v3/downloadclient');
+    const out = new Set<string>();
+    for (const c of clients) {
+      if (c.enable === false) continue;
+      for (const f of c.fields ?? []) {
+        // movieCategory / tvCategory (+ *ImportedCategory when the client moves imports).
+        if (/Category$/.test(f.name) && typeof f.value === 'string' && f.value.trim()) {
+          out.add(f.value.trim());
+        }
+      }
+    }
+    return [...out];
   }
 
   async queueCount(): Promise<number> {

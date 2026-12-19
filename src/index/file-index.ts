@@ -390,6 +390,30 @@ export class FileIndex {
     return row ? rowToEntry(row) : undefined;
   }
 
+  /** Every indexed path with this inode. */
+  byInode(dev: string, ino: string): FileEntry[] {
+    return this.db
+      .prepare(
+        'SELECT path, area, dev, ino, nlink, size, mtime_ns FROM files WHERE dev = ? AND ino = ? ORDER BY path',
+      )
+      .all(dev, ino)
+      .map(rowToEntry);
+  }
+
+  listArea(area: Area): FileEntry[] {
+    return this.db
+      .prepare(
+        'SELECT path, area, dev, ino, nlink, size, mtime_ns FROM files WHERE area = ? ORDER BY path',
+      )
+      .all(area)
+      .map(rowToEntry);
+  }
+
+  /** Absolute roots of an area, as configured (MEDIA_DIRS / TORRENT_DIRS). */
+  rootsOf(area: 'media' | 'torrents'): string[] {
+    return area === 'media' ? [...this.mediaRoots] : [...this.torrentRoots];
+  }
+
   /** Every indexed path sharing the inode of `path` (itself included). */
   linksOf(path: string): FileEntry[] {
     const entry = this.get(path);

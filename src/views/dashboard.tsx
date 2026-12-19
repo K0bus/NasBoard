@@ -1,15 +1,18 @@
 import type { ServiceStatus, StatusSource } from '../connectors/types.js';
 import { IndexPanel, type IndexPanelProps } from './index-panel.js';
 import { Layout } from './layout.js';
+import { OrphansSummary, type OrphansViewProps } from './orphans.js';
 import { StatusGrid } from './status-cards.js';
 
 export function DashboardPage({
   index,
+  orphans,
   ...props
 }: {
   statuses: ServiceStatus[];
   pending: StatusSource[];
   index: IndexPanelProps;
+  orphans: OrphansViewProps;
 }) {
   return (
     <Layout title="NasBoard">
@@ -26,6 +29,14 @@ export function DashboardPage({
       <h1>Stockage</h1>
       <section hx-get="/fragments/index" hx-trigger="every 15s" hx-swap="innerHTML">
         <IndexPanel {...index} />
+      </section>
+      <section
+        class="stack"
+        hx-get="/fragments/orphans-summary?details=1"
+        hx-trigger="every 15s"
+        hx-swap="innerHTML"
+      >
+        <OrphansSummary {...orphans} detailsLink={true} />
       </section>
     </Layout>
   );

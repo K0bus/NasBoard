@@ -60,6 +60,8 @@ export interface MediaManager extends StatusSource {
   listReferencedFiles(): Promise<ReferencedFile[]>;
   queue(): Promise<QueueItem[]>;
   history(since: Date): Promise<HistoryItem[]>;
+  /** Torrent client categories this *arr sends its downloads to (enabled download clients). */
+  downloadCategories(): Promise<string[]>;
 }
 
 export type TorrentState =

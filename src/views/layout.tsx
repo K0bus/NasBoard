@@ -17,6 +17,10 @@ export function Layout({ title, children }: { title: string; children: Children 
             <a class="brand" href="/">
               NasBoard
             </a>
+            <nav>
+              <a href="/">Tableau de bord</a>
+              <a href="/orphans">Orphelins</a>
+            </nav>
           </header>
           <main>{children}</main>
         </body>

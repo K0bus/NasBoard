@@ -25,6 +25,7 @@ export class ScanQueue {
   private interval: NodeJS.Timeout | undefined;
   private running: { kind: 'full' | 'targeted'; since: string } | undefined;
   private readonly debounceMs: number;
+  private readonly listeners: ((r: ScanResult) => void)[] = [];
   private batch:
     | { promise: Promise<ScanResult | undefined>; resolve: (r: ScanResult | undefined) => void }
     | undefined;
@@ -56,6 +57,11 @@ export class ScanQueue {
     clearTimeout(this.debounceTimer);
     this.batch?.resolve(undefined);
     this.batch = undefined;
+  }
+
+  /** Called after every scan that ran to completion (not after a failed one). */
+  onScanFinished(listener: (r: ScanResult) => void): void {
+    this.listeners.push(listener);
   }
 
   /** Resolves once the scan in progress (if any) has finished. */
@@ -147,6 +153,15 @@ export class ScanQueue {
       if (r.error) this.log.error({ ...summary, err: r.error }, 'scan failed');
       else if (r.errors > 0) this.log.warn(summary, 'scan finished with errors');
       else this.log.info(summary, 'scan finished');
+      if (!r.error) {
+        for (const l of this.listeners) {
+          try {
+            l(r);
+          } catch (err) {
+            this.log.error({ err }, 'scan listener failed');
+          }
+        }
+      }
       return r;
     } finally {
       this.running = undefined;

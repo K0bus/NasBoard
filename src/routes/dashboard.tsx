@@ -11,6 +11,7 @@ export function registerDashboardRoutes(app: FastifyInstance, ctx: AppContext): 
         statuses={ctx.poller.snapshot()}
         pending={ctx.poller.pending()}
         index={{ stats: ctx.fileIndex.stats(), queue: ctx.scanQueue.status() }}
+        orphans={{ ...ctx.orphans.latest(), status: ctx.orphans.status() }}
       />
     );
     return reply.type('text/html; charset=utf-8').send(html);

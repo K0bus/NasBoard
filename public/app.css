@@ -159,3 +159,79 @@ section + h1 {
 .htmx-request.button {
   opacity: 0.6;
 }
+.stack {
+  margin-top: 1rem;
+}
+h2.section {
+  font-size: 1.05rem;
+  margin: 1.75rem 0 0.25rem;
+}
+.table-wrap {
+  overflow-x: auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+th,
+td {
+  text-align: left;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+th {
+  color: var(--muted);
+  font-weight: 600;
+}
+tr:last-child td {
+  border-bottom: none;
+}
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+code {
+  font-size: 0.85em;
+  word-break: break-all;
+}
+.tag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.tag.warn {
+  color: var(--warning);
+  border-color: var(--warning);
+}
+details {
+  margin-top: 1.5rem;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.topbar {
+  display: flex;
+  gap: 1.5rem;
+  align-items: baseline;
+}
+.topbar nav {
+  display: flex;
+  gap: 1rem;
+}
+.topbar nav a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.topbar nav a:hover {
+  color: var(--text);
+}

@@ -19,3 +19,11 @@ export function formatRelative(iso: string, now = Date.now()): string {
   if (seconds < 86_400) return `il y a ${Math.floor(seconds / 3600)} h`;
   return `il y a ${Math.floor(seconds / 86_400)} j`;
 }
+
+/** Rough duration, e.g. "3 j", "5 h", "12 min". */
+export function formatDuration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 60) return '< 1 min';
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min`;
+  if (seconds < 86_400) return `${Math.floor(seconds / 3600)} h`;
+  return `${Math.floor(seconds / 86_400)} j`;
+}

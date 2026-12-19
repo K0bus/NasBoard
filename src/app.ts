@@ -6,6 +6,7 @@ import type { Config } from './config.js';
 import type { Db } from './db/index.js';
 import { FileIndex } from './index/file-index.js';
 import { ScanQueue } from './index/scan-queue.js';
+import { OrphanService } from './orphans/service.js';
 import { registerRoutes } from './routes/index.js';
 import { createRegistry, type Registry } from './services/registry.js';
 import { StatusPoller } from './services/status-poller.js';
@@ -26,6 +27,7 @@ export interface AppContext {
   poller: StatusPoller;
   fileIndex: FileIndex;
   scanQueue: ScanQueue;
+  orphans: OrphanService;
 }
 
 declare module 'fastify' {
@@ -82,7 +84,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     { intervalMinutes: config.scan.intervalMinutes },
     app.log,
   );
-  const ctx: AppContext = { config, db, registry, poller, fileIndex, scanQueue };
+  const orphans = new OrphanService(db, registry, fileIndex, app.log);
+  // The report follows the index: recompute after every successful scan (requests are merged).
+  scanQueue.onScanFinished((r) => void orphans.request(`scan:${r.kind}`));
+  const ctx: AppContext = { config, db, registry, poller, fileIndex, scanQueue, orphans };
   app.decorate('nasboard', ctx);
 
   await app.register(formbody);
@@ -97,12 +102,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     app.addHook('onReady', async () => {
       poller.start();
       scanQueue.start();
+      // Without a startup scan, compute once from the existing index.
+      void scanQueue.idle().then(() => {
+        if (!scanQueue.status().running) void orphans.request('startup');
+      });
     });
   }
   app.addHook('onClose', async () => {
     poller.stop();
     scanQueue.stop();
     await scanQueue.idle(); // never close the database under a running scan
+    await orphans.idle();
     db.close();
   });
   return app;
