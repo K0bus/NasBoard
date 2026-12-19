@@ -42,6 +42,32 @@ describe('QbittorrentClient', () => {
     ]);
   });
 
+  it('accepts the qBittorrent 5.2 login response (204, QBT_SID_<port> cookie)', async () => {
+    const { calls } = mockFetch({
+      'POST /api/v2/auth/login': () =>
+        new Response(null, {
+          status: 204,
+          headers: { 'set-cookie': 'QBT_SID_8080=xyz; HttpOnly; SameSite=Strict; path=/' },
+        }),
+      'GET /api/v2/torrents/info': (c) =>
+        c.headers.get('Cookie') === 'QBT_SID_8080=xyz'
+          ? json(fixture('qbittorrent/torrents-info.json'))
+          : new Response('Forbidden', { status: 403 }),
+    });
+    const qb = new QbittorrentClient({ ...base, username: 'admin', password: 'pw' });
+    expect(await qb.listTorrents()).toHaveLength(3);
+    expect(calls).toHaveLength(3);
+  });
+
+  it('fails clearly on bad credentials with qBittorrent 5.2 (401)', async () => {
+    mockFetch({
+      'POST /api/v2/auth/login': () => new Response('Unauthorized', { status: 401 }),
+      'GET /api/v2/torrents/info': () => new Response('Forbidden', { status: 403 }),
+    });
+    const qb = new QbittorrentClient({ ...base, username: 'admin', password: 'bad' });
+    await expect(qb.listTorrents()).rejects.toThrow('login failed (HTTP 401)');
+  });
+
   it('works without login when the client IP is whitelisted', async () => {
     const { calls } = mockFetch({
       'GET /api/v2/torrents/info': () => json(fixture('qbittorrent/torrents-info.json')),
@@ -79,7 +105,7 @@ describe('QbittorrentClient', () => {
     });
     const status = await new QbittorrentClient(base).status();
     expect(status).toMatchObject({
-      version: 'v5.2.1',
+      version: '5.2.1',
       health: 'error',
       metrics: { torrents: 3, seeding: 1, downloading: 1, errors: 1, uploadSpeed: 2048 },
     });

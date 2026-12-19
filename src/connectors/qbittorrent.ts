@@ -98,11 +98,12 @@ export class QbittorrentClient implements TorrentClient {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'text/plain' },
       body: new URLSearchParams({ username: this.opts.username, password: this.opts.password }),
     });
+    // qBittorrent <= 5.1 answers 200 "Ok." / 200 "Fails."; 5.2+ answers 204 (no body) / 401.
     const body = (await res.text()).trim();
-    if (!res.ok || body !== 'Ok.') {
+    if (!res.ok || body === 'Fails.') {
       throw new ConnectorError('qbittorrent', `login failed (HTTP ${res.status})`, res.status);
     }
-    // Default cookie name is SID but it is configurable: keep the first name=value pair as-is.
+    // The cookie is SID before 5.2 and QBT_SID_<port> since: keep the first name=value pair as-is.
     const setCookie = res.headers.getSetCookie()[0];
     const pair = setCookie?.split(';')[0];
     if (!pair) throw new ConnectorError('qbittorrent', 'login succeeded without a session cookie');
@@ -137,7 +138,8 @@ export class QbittorrentClient implements TorrentClient {
   }
 
   async version(): Promise<string> {
-    return (await this.call<string>('/api/v2/app/version', {}, true)).trim();
+    // qBittorrent answers "v5.2.1": drop the prefix so every service reports bare versions.
+    return (await this.call<string>('/api/v2/app/version', {}, true)).trim().replace(/^v/, '');
   }
 
   async listTorrents(): Promise<Torrent[]> {

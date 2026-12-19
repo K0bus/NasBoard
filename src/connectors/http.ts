@@ -56,13 +56,21 @@ export class HttpClient {
     return res;
   }
 
+  /** Drains the body (never echoed: it may contain secrets) and throws a readable error. */
+  private async fail(path: string, res: Response): Promise<never> {
+    await res.body?.cancel();
+    let detail = `HTTP ${res.status}`;
+    const location = res.headers.get('location');
+    if (res.status >= 300 && res.status < 400 && location) {
+      const host = new URL(location, this.opts.baseUrl).host;
+      detail += ` redirect to ${host} (behind an authentication proxy? use the internal URL)`;
+    }
+    throw new ConnectorError(this.opts.service, `${path}: ${detail}`, res.status);
+  }
+
   async json<T>(path: string, init: RequestInit & { query?: Query } = {}): Promise<T> {
     const res = await this.request(path, init);
-    if (!res.ok) {
-      // Drain the body so the socket can be reused; never echo it (may contain secrets).
-      await res.body?.cancel();
-      throw new ConnectorError(this.opts.service, `${path}: HTTP ${res.status}`, res.status);
-    }
+    if (!res.ok) return this.fail(path, res);
     try {
       return (await res.json()) as T;
     } catch {
@@ -72,10 +80,7 @@ export class HttpClient {
 
   async text(path: string, init: RequestInit & { query?: Query } = {}): Promise<string> {
     const res = await this.request(path, init);
-    if (!res.ok) {
-      await res.body?.cancel();
-      throw new ConnectorError(this.opts.service, `${path}: HTTP ${res.status}`, res.status);
-    }
+    if (!res.ok) return this.fail(path, res);
     return res.text();
   }
 }

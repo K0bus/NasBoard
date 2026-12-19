@@ -86,4 +86,13 @@ describe('UptimeKumaClient', () => {
       metrics: { monitors: 3, up: 1, down: 1 },
     });
   });
+
+  it('explains redirects to an authentication proxy', async () => {
+    mockFetch({
+      'GET /api/status-page/public': () =>
+        new Response(null, { status: 302, headers: { location: 'https://auth.example.com/flow' } }),
+    });
+    const kuma = new UptimeKumaClient('https://status.example.com', 'public', 1000);
+    await expect(kuma.monitors()).rejects.toThrow(/HTTP 302 redirect to auth\.example\.com/);
+  });
 });
