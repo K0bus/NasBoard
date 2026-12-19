@@ -18,6 +18,11 @@ const seconds = (def: number) => z.coerce.number().int().positive().default(def)
 
 const envSchema = z.object({
   HOST: z.string().default('0.0.0.0'),
+  /**
+   * Who may set X-Forwarded-For/-Proto/-Host: "false", "true", or a comma list of
+   * addresses/CIDRs/names (loopback, linklocal, uniquelocal = private networks).
+   */
+  TRUST_PROXY: z.string().trim().default('loopback,linklocal,uniquelocal'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   DB_PATH: z.string().default('./var/nasboard.db'),
@@ -70,6 +75,7 @@ export interface ApiKeyService {
 export interface Config {
   host: string;
   port: number;
+  trustProxy: boolean | string[];
   logLevel: string;
   dbPath: string;
   dataRoot: string;
@@ -100,6 +106,15 @@ function parseMappings(raw: string | undefined): PathMapping[] {
     }
     return { from, to };
   });
+}
+
+function parseTrustProxy(raw: string): boolean | string[] {
+  if (raw === 'true') return true;
+  if (raw === 'false' || raw === '') return false;
+  return raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 function parseDirList(name: string, raw: string): string[] {
@@ -139,6 +154,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     host: e.HOST,
     port: e.PORT,
+    trustProxy: parseTrustProxy(e.TRUST_PROXY),
     logLevel: e.LOG_LEVEL,
     dbPath: e.DB_PATH,
     dataRoot: e.DATA_ROOT,

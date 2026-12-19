@@ -190,6 +190,17 @@ export class OrphanService {
       pendingDownloadIds,
       managedCategories: categories.length > 0 ? categories : undefined,
     });
+    if (!torrentClient) {
+      // Without a torrent client every torrent file would look stray: say nothing about them.
+      report.strayFiles = [];
+      report.summary.strayFiles = 0;
+      report.summary.strayBytes = 0;
+    } else if (torrents.length === 0 && stats.byArea.torrents.files > 0) {
+      // Same reasoning as an empty *arr library: a client that lists nothing is suspect.
+      throw new Error(
+        'le client torrent ne liste aucun torrent alors que les dossiers de torrents sont remplis : calcul annulé par prudence',
+      );
+    }
     const missing = report.sources.referencedMissing;
     if (referenced.length > 0 && missing / referenced.length > MAX_MISSING_RATIO) {
       throw new Error(

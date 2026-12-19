@@ -72,7 +72,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         }),
       },
     },
-    trustProxy: true,
+    trustProxy: config.trustProxy,
   });
 
   const registry = deps.registry ?? createRegistry(config);
@@ -81,7 +81,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     registry.all.map((source) => ({
       source,
       intervalMs:
-        (source.id === 'qbittorrent' ? config.torrentPollSeconds : config.statusPollSeconds) * 1000,
+        (source === registry.torrentClient ? config.torrentPollSeconds : config.statusPollSeconds) *
+        1000,
     })),
     app.log,
   );

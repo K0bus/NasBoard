@@ -1,14 +1,30 @@
 # NasBoard
 
-Tableau de bord léger pour un homelab (Unraid en priorité) : état de Radarr, Sonarr, qBittorrent,
-Jellyfin, Seerr et Uptime Kuma, puis détection des fichiers et torrents orphelins.
+Tableau de bord léger pour un serveur multimédia maison (Unraid, Synology, TrueNAS, Linux) :
+état de Radarr, Sonarr, qBittorrent, Jellyfin, Seerr et Uptime Kuma, page d'accueil des apps du
+NAS, et surtout **détection des torrents et fichiers orphelins** (par inode, hardlinks et
+cross-seed compris), avec suppression manuelle, prévisualisée et journalisée.
 
-> État : **étapes 1 à 8** de la spécification (index des fichiers, calcul des orphelins, comptes et
-> rôles, page d'accueil, suppressions manuelles).
-> Pas encore d'authentification intégrée : à placer **derrière un proxy authentifiant**
-> (Authentik, Authelia…) et sans publier le port sur l'hôte.
+- Une image Docker (`ghcr.io/k0bus/nasboard`, amd64/arm64), ~50 Mo de mémoire, SQLite intégré.
+- Comptes locaux (administrateur, lecteur) ; compatible avec un proxy authentifiant.
+- Lecture seule par défaut : rien n'est jamais supprimé sans aperçu et confirmation.
 
-## Démarrage local
+## Installation
+
+```bash
+curl -O https://raw.githubusercontent.com/K0bus/NasBoard/main/compose.yaml
+# adapter chemins, utilisateur et URL des services, puis :
+docker compose up -d
+docker exec -it nasboard node dist/cli.js user:create admin
+```
+
+- [Guide d'installation](docs/INSTALLATION.md) : arborescence et hardlinks, Unraid, Synology,
+  TrueNAS, reverse proxy, webhooks, mises à jour.
+- [Configuration](docs/CONFIGURATION.md) : toutes les variables d'environnement.
+- [Clients torrent](docs/CLIENTS-TORRENT.md) : qBittorrent, fonctionnement sans client, écrire un
+  adaptateur.
+
+## Développement
 
 ```bash
 pnpm install
@@ -30,16 +46,6 @@ Les services sans port publié (Seerr, Uptime Kuma) ne sont joignables que depui
 | `pnpm typecheck` | TypeScript |
 | `pnpm build && pnpm start` | build de production |
 | `pnpm smoke` | test contre les vraies instances |
-
-## Configuration
-
-Tout passe par des variables d'environnement, voir [`.env.example`](.env.example).
-Un service dont l'URL est vide n'est pas affiché. Les clés API restent côté serveur et ne sont
-jamais renvoyées au navigateur.
-
-`DATA_ROOT` doit pointer sur **un seul volume** contenant à la fois les téléchargements et les
-médias, pour que les hardlinks soient visibles. Si les services voient les fichiers sous un autre
-chemin que NasBoard, utiliser `PATH_MAPPINGS=/chemin/distant=/chemin/local`.
 
 ## Index des fichiers
 
@@ -124,10 +130,10 @@ demande de monter `/data` en lecture-écriture ; tant qu'il est en `:ro`, ces ca
 
 ## Comptes et rôles
 
-Comptes locaux, en plus d'Authentik placé devant par Traefik :
+Comptes locaux, éventuellement derrière un proxy authentifiant (Authentik, Authelia…) :
 
-- **Administrateur** : lance scans et calculs, gère les comptes (page *Utilisateurs*), et plus
-  tard les suppressions.
+- **Administrateur** : lance scans et calculs, gère les apps, les comptes (page
+  *Utilisateurs*) et les suppressions.
 - **Lecteur** : consulte tout, ne déclenche rien.
 
 Créer le premier administrateur (le mot de passe est demandé sans écho) :
@@ -149,11 +155,11 @@ Sécurité :
 - journal des connexions et des changements de comptes, visible par les administrateurs ;
 - en-têtes CSP, `X-Frame-Options`, `nosniff`.
 
-## Déploiement
+## Images
 
-Image multi-architecture : `ghcr.io/k0bus/nasboard` (tags `main`, `sha-…`, versions).
-Exemple de stack : [`compose.yaml`](compose.yaml) (réseaux `media-network` et `proxy`,
-`/data` monté en lecture seule, base SQLite dans `/config`).
+`ghcr.io/k0bus/nasboard`, amd64 et arm64 : `latest` et `X.Y.Z` / `X.Y` pour les versions
+publiées, `main` pour la branche principale, `sha-…` pour chaque commit. Voir
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Architecture
 

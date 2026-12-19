@@ -49,4 +49,13 @@ describe('loadConfig', () => {
     ]);
     expect(() => loadConfig({ PATH_MAPPINGS: '/oops' })).toThrow(/PATH_MAPPINGS/);
   });
+
+  it('trusts forwarded headers from private networks only by default', () => {
+    expect(loadConfig({}).trustProxy).toEqual(['loopback', 'linklocal', 'uniquelocal']);
+    expect(loadConfig({ TRUST_PROXY: 'false' }).trustProxy).toBe(false);
+    expect(loadConfig({ TRUST_PROXY: '172.18.0.0/16, 10.0.0.2' }).trustProxy).toEqual([
+      '172.18.0.0/16',
+      '10.0.0.2',
+    ]);
+  });
 });

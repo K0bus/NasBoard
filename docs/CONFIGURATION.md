@@ -1,0 +1,62 @@
+# Configuration
+
+Tout se règle par variables d'environnement, lues au démarrage. Une valeur invalide arrête le
+conteneur avec un message clair dans les logs (sans jamais afficher de secret). Une variable
+vide compte comme absente.
+
+## Services
+
+Un service sans URL n'est ni affiché ni interrogé. Les URL sont celles vues **depuis le
+conteneur NasBoard** : nom du conteneur sur un réseau Docker commun (`http://radarr:7878`), ou
+adresse IP du NAS et port publié (`http://192.168.1.10:7878`).
+
+| Variable | Rôle |
+|---|---|
+| `RADARR_URL`, `RADARR_API_KEY` | Radarr (API v3). Clé : *Settings > General*. Ajouter l'*URL Base* s'il y en a une (`http://radarr:7878/radarr`). |
+| `SONARR_URL`, `SONARR_API_KEY` | Sonarr (API v3), idem. |
+| `QBITTORRENT_URL` | WebUI de qBittorrent (API v2, versions 4.x et 5.x). Derrière Gluetun : l'adresse de Gluetun (`http://gluetun:8080`). |
+| `QBITTORRENT_USERNAME`, `QBITTORRENT_PASSWORD` | Identifiants WebUI. Vides seulement si l'IP de NasBoard est dans la liste blanche de qBittorrent. |
+| `JELLYFIN_URL`, `JELLYFIN_API_KEY` | Jellyfin. Clé : *Tableau de bord > Clés API*. Facultatif. |
+| `SEERR_URL`, `SEERR_API_KEY` | Seerr, Overseerr ou Jellyseerr (port 5055 par défaut). Facultatif. |
+| `KUMA_URL`, `KUMA_STATUS_PAGE` | Uptime Kuma 1.x et le *slug* d'une status page publiée (`public` par défaut). Sans clé. Facultatif. |
+
+Versions testées : Radarr 7.0, Sonarr 4.0, qBittorrent 5.2, Jellyfin 12.4, Seerr 3.5,
+Uptime Kuma 1.23.
+
+Radarr ou Sonarr (au moins un) est requis pour le calcul des orphelins. Sans client torrent,
+NasBoard calcule les médias orphelins mais ne dit rien des fichiers de torrents (voir
+[clients torrent](CLIENTS-TORRENT.md)).
+
+## Fichiers
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `DATA_ROOT` | `/data` | Racine du volume commun (téléchargements + médias), vue par NasBoard. |
+| `MEDIA_DIRS` | `media` | Dossiers de la bibliothèque sous `DATA_ROOT`, séparés par des virgules. |
+| `TORRENT_DIRS` | `torrents,lnk` | Dossiers des données de torrents, liens de cross-seed compris. |
+| `PATH_MAPPINGS` | — | `distant=local,…` : réécrit les chemins renvoyés par les services quand ils ne voient pas les fichiers au même endroit que NasBoard. |
+| `SCAN_INTERVAL_MINUTES` | `60` | Scan complet incrémental. `0` : seulement au démarrage et sur webhook. |
+| `WEBHOOK_TOKEN` | — | Secret des webhooks Radarr/Sonarr (16 caractères minimum, ex. `openssl rand -hex 24`). Vide : webhooks désactivés. |
+| `TRASH_DAYS` | `7` | Jours passés dans `DATA_ROOT/.nasboard-trash` par les fichiers supprimés. `0` : suppression immédiate. |
+
+Exemple de `PATH_MAPPINGS` : Radarr monte la bibliothèque sur `/movies` et les téléchargements
+sur `/downloads`, NasBoard voit tout sous `/data` :
+`PATH_MAPPINGS=/movies=/data/media/movies,/downloads=/data/torrents`. Le préfixe le plus long
+l'emporte. Si plus de 20 % des fichiers des *arr sont introuvables, le calcul des orphelins
+s'arrête et le signale : c'est presque toujours une correspondance à corriger.
+
+## Serveur et sécurité
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `PORT`, `HOST` | `3000`, `0.0.0.0` | Écoute HTTP. |
+| `DB_PATH` | `/config/nasboard.db` (image) | Base SQLite. |
+| `LOG_LEVEL` | `info` | `fatal`, `error`, `warn`, `info`, `debug`, `trace`. |
+| `TRUST_PROXY` | `loopback,linklocal,uniquelocal` | Qui peut fournir `X-Forwarded-For/-Proto/-Host` : `true`, `false` ou une liste d'adresses, de CIDR ou de noms (`uniquelocal` = réseaux privés). Mettre `false` si le port est publié sans proxy, l'adresse de votre proxy si vous la connaissez. |
+| `SESSION_TTL_DAYS`, `SESSION_IDLE_DAYS` | `30`, `7` | Durée maximale d'une session et délai d'inactivité. |
+| `HTTP_TIMEOUT_MS` | `10000` | Délai maximal d'un appel à un service. |
+| `TORRENT_POLL_SECONDS`, `STATUS_POLL_SECONDS` | `30`, `300` | Fréquence d'interrogation du client torrent et des autres services. |
+| `TZ` | — | Fuseau horaire des logs. |
+
+`TRUST_PROXY` compte : NasBoard s'en sert pour l'adresse du client (limitation des tentatives
+de connexion, journal) et pour savoir s'il est servi en HTTPS (cookie `Secure`).

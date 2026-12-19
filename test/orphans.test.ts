@@ -333,6 +333,19 @@ describe('OrphanService', () => {
     expect(run?.error).toContain('sonarr ne référence aucun fichier');
   });
 
+  it('refuses a torrent client that lists nothing next to populated torrent folders', async () => {
+    const run = await service([radarrOk(), sonarrOk()], client([])).request('test');
+    expect(run?.error).toContain('ne liste aucun torrent');
+  });
+
+  it('says nothing about torrent files when no torrent client is configured', async () => {
+    const run = await service([radarrOk(), sonarrOk()]).request('test');
+    expect(run?.error).toBeUndefined();
+    const { report } = service([radarrOk(), sonarrOk()]).latest();
+    expect(report?.strayFiles).toEqual([]);
+    expect(report?.summary.strayFiles).toBe(0);
+  });
+
   it('refuses when the *arr paths do not match the index (path mapping)', async () => {
     const wrong = manager('radarr', async () =>
       ['/movies/Apex/Apex.mkv', '/movies/Blade/Blade.mkv'].map((path, i) => ({
