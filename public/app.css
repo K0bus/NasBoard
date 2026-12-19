@@ -132,3 +132,30 @@ h1 {
 .empty {
   color: var(--muted);
 }
+section + h1 {
+  margin-top: 1.75rem;
+}
+.index-card {
+  border-left-color: var(--border);
+  max-width: 640px;
+}
+.button {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.button:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+.htmx-request.button {
+  opacity: 0.6;
+}

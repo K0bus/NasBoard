@@ -12,7 +12,7 @@ const fakeSource = (impl: () => Promise<ServiceStatus>): StatusSource => ({
 });
 
 function registryWith(source: StatusSource): Registry {
-  return { mediaManagers: [], all: [source] };
+  return { mediaManagers: [], all: [source], mapPath: (p) => p };
 }
 
 let close: (() => Promise<void>) | undefined;
@@ -90,5 +90,19 @@ describe('app', () => {
     // The last status is persisted for the next start.
     const row = app.nasboard.db.prepare('SELECT service FROM service_status').get();
     expect(row?.service).toBe('seerr');
+  });
+});
+
+describe('index panel', () => {
+  it('renders the file index and accepts a manual scan', async () => {
+    const app = await makeApp();
+    const page = await app.inject('/');
+    expect(page.body).toContain('Index des fichiers');
+    expect(page.body).toContain('jamais');
+    const scan = await app.inject({ method: 'POST', url: '/api/index/scan' });
+    expect(scan.statusCode).toBe(202);
+    await app.nasboard.scanQueue.idle();
+    const api = (await app.inject('/api/index')).json();
+    expect(api.recentScans[0]).toMatchObject({ kind: 'full', reason: 'manual' });
   });
 });

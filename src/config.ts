@@ -28,6 +28,14 @@ const envSchema = z.object({
   HTTP_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
   TORRENT_POLL_SECONDS: seconds(30),
   STATUS_POLL_SECONDS: seconds(300),
+  /** Full incremental scan of DATA_ROOT every N minutes (0 disables the schedule). */
+  SCAN_INTERVAL_MINUTES: z.coerce.number().int().min(0).default(60),
+  /** Directories under DATA_ROOT holding the library, comma-separated. */
+  MEDIA_DIRS: z.string().default('media'),
+  /** Directories under DATA_ROOT holding torrent data (including cross-seed links). */
+  TORRENT_DIRS: z.string().default('torrents,lnk'),
+  /** Shared secret expected by the *arr webhooks (?token=...). Webhooks are disabled when unset. */
+  WEBHOOK_TOKEN: optionalString.pipe(z.string().min(16).optional()),
 
   RADARR_URL: optionalUrl,
   RADARR_API_KEY: optionalString,
@@ -64,6 +72,8 @@ export interface Config {
   httpTimeoutMs: number;
   torrentPollSeconds: number;
   statusPollSeconds: number;
+  scan: { intervalMinutes: number; mediaDirs: string[]; torrentDirs: string[] };
+  webhookToken?: string;
   radarr?: ApiKeyService;
   sonarr?: ApiKeyService;
   qbittorrent?: { url: string; username?: string; password?: string };
@@ -83,6 +93,18 @@ function parseMappings(raw: string | undefined): PathMapping[] {
     }
     return { from, to };
   });
+}
+
+function parseDirList(name: string, raw: string): string[] {
+  const dirs = raw
+    .split(',')
+    .map((d) => d.trim().replace(/^\/+|\/+$/g, ''))
+    .filter(Boolean);
+  for (const d of dirs) {
+    if (d.split('/').includes('..'))
+      throw new ConfigError(`${name}: "${d}" must stay under DATA_ROOT`);
+  }
+  return dirs;
 }
 
 function apiKeyService(
@@ -117,6 +139,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     httpTimeoutMs: e.HTTP_TIMEOUT_MS,
     torrentPollSeconds: e.TORRENT_POLL_SECONDS,
     statusPollSeconds: e.STATUS_POLL_SECONDS,
+    scan: {
+      intervalMinutes: e.SCAN_INTERVAL_MINUTES,
+      mediaDirs: parseDirList('MEDIA_DIRS', e.MEDIA_DIRS),
+      torrentDirs: parseDirList('TORRENT_DIRS', e.TORRENT_DIRS),
+    },
+    webhookToken: e.WEBHOOK_TOKEN,
     radarr: apiKeyService('RADARR', e.RADARR_URL, e.RADARR_API_KEY),
     sonarr: apiKeyService('SONARR', e.SONARR_URL, e.SONARR_API_KEY),
     qbittorrent: qbit

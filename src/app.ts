@@ -4,6 +4,8 @@ import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Config } from './config.js';
 import type { Db } from './db/index.js';
+import { FileIndex } from './index/file-index.js';
+import { ScanQueue } from './index/scan-queue.js';
 import { registerRoutes } from './routes/index.js';
 import { createRegistry, type Registry } from './services/registry.js';
 import { StatusPoller } from './services/status-poller.js';
@@ -13,7 +15,7 @@ export interface AppDeps {
   db: Db;
   /** Overrides the connectors built from config (tests). */
   registry?: Registry;
-  /** Start background polling (disabled in tests). */
+  /** Start background polling and scheduled scans (disabled in tests). */
   startPolling?: boolean;
 }
 
@@ -22,6 +24,8 @@ export interface AppContext {
   db: Db;
   registry: Registry;
   poller: StatusPoller;
+  fileIndex: FileIndex;
+  scanQueue: ScanQueue;
 }
 
 declare module 'fastify' {
@@ -36,7 +40,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     logger: {
       level: config.logLevel,
       // Never log credentials that could appear in headers.
-      redact: ['req.headers.authorization', 'req.headers.cookie', 'req.headers["x-api-key"]'],
+      redact: [
+        'req.headers.authorization',
+        'req.headers.cookie',
+        'req.headers["x-api-key"]',
+        'req.headers["x-nasboard-token"]',
+      ],
+      serializers: {
+        // Webhook URLs carry ?token=...: keep it out of the logs.
+        req: (req) => ({
+          method: req.method,
+          url: req.url.replace(/([?&]token=)[^&]*/g, '$1***'),
+          remoteAddress: req.ip,
+        }),
+      },
     },
     trustProxy: true,
   });
@@ -51,7 +68,21 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     })),
     app.log,
   );
-  const ctx: AppContext = { config, db, registry, poller };
+  const fileIndex = new FileIndex(
+    db,
+    {
+      dataRoot: config.dataRoot,
+      mediaDirs: config.scan.mediaDirs,
+      torrentDirs: config.scan.torrentDirs,
+    },
+    app.log,
+  );
+  const scanQueue = new ScanQueue(
+    fileIndex,
+    { intervalMinutes: config.scan.intervalMinutes },
+    app.log,
+  );
+  const ctx: AppContext = { config, db, registry, poller, fileIndex, scanQueue };
   app.decorate('nasboard', ctx);
 
   await app.register(formbody);
@@ -63,10 +94,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerRoutes(app, ctx);
 
   if (deps.startPolling !== false) {
-    app.addHook('onReady', async () => poller.start());
+    app.addHook('onReady', async () => {
+      poller.start();
+      scanQueue.start();
+    });
   }
   app.addHook('onClose', async () => {
     poller.stop();
+    scanQueue.stop();
+    await scanQueue.idle(); // never close the database under a running scan
     db.close();
   });
   return app;

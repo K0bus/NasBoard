@@ -3,7 +3,7 @@
 Tableau de bord léger pour un homelab (Unraid en priorité) : état de Radarr, Sonarr, qBittorrent,
 Jellyfin, Seerr et Uptime Kuma, puis détection des fichiers et torrents orphelins.
 
-> État : **étapes 1 à 3** de la spécification (squelette et connecteurs en lecture seule).
+> État : **étapes 1 à 4** de la spécification (connecteurs en lecture seule, index des fichiers).
 > Pas encore d'authentification intégrée : à placer **derrière un proxy authentifiant**
 > (Authentik, Authelia…) et sans publier le port sur l'hôte.
 
@@ -39,6 +39,27 @@ jamais renvoyées au navigateur.
 `DATA_ROOT` doit pointer sur **un seul volume** contenant à la fois les téléchargements et les
 médias, pour que les hardlinks soient visibles. Si les services voient les fichiers sous un autre
 chemin que NasBoard, utiliser `PATH_MAPPINGS=/chemin/distant=/chemin/local`.
+
+## Index des fichiers
+
+NasBoard tient dans SQLite un index de chaque fichier de `DATA_ROOT` : chemin, zone (`media`,
+`torrents`), inode, nombre de liens, taille, mtime. Les inodes sont stockés en texte (sur Unraid,
+shfs dépasse 2^53).
+
+- **Scan complet incrémental** toutes les `SCAN_INTERVAL_MINUTES` (60 par défaut) et au démarrage
+  si le dernier est trop ancien : tout est relu (`lstat`), seules les différences sont écrites.
+  Pas d'inotify, peu fiable sur les montages FUSE ou réseau.
+- **Rescan ciblé** à chaque webhook Radarr/Sonarr : dossier du film ou de la série, contenu du
+  torrent (`downloadId`), puis les autres chemins qui partagent un inode avec un fichier modifié,
+  pour garder le nombre de hardlinks juste des deux côtés.
+- Sécurités : un dossier illisible ne supprime pas ses entrées ; un `DATA_ROOT` vide ou absent
+  (volume non monté) annule le scan au lieu de vider l'index.
+
+### Webhooks Radarr / Sonarr
+
+Dans *Settings > Connect > + > Webhook* : déclencheurs *On File Import*, *On File Upgrade*,
+*On Rename*, *On Movie/Series Delete*, *On Movie/Episode File Delete* ; méthode `POST` ;
+URL `http://nasboard:3000/webhooks/radarr?token=<WEBHOOK_TOKEN>` (ou `/sonarr`).
 
 ## Déploiement
 

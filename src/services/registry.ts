@@ -17,6 +17,8 @@ export interface Registry {
   kuma?: UptimeKumaClient;
   /** Every connector, in dashboard order. */
   all: StatusSource[];
+  /** Translates paths reported by services into local paths (PATH_MAPPINGS). */
+  mapPath: (remote: string) => string;
 }
 
 export function createRegistry(config: Config): Registry {
@@ -40,5 +42,5 @@ export function createRegistry(config: Config): Registry {
   const all = [...mediaManagers, torrentClient, jellyfin, seerr, kuma].filter(
     (s): s is NonNullable<typeof s> => s !== undefined,
   );
-  return { mediaManagers, torrentClient, jellyfin, seerr, kuma, all };
+  return { mediaManagers, torrentClient, jellyfin, seerr, kuma, all, mapPath };
 }
