@@ -1,0 +1,4 @@
+[
+  { "id": 10, "title": "The Boys", "monitored": true, "statistics": { "episodeFileCount": 2, "episodeCount": 3, "totalEpisodeCount": 40, "sizeOnDisk": 3000000000 } },
+  { "id": 11, "title": "Empty Show", "monitored": true, "statistics": { "episodeFileCount": 0, "episodeCount": 0, "sizeOnDisk": 0 } }
+]

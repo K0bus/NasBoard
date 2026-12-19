@@ -1,0 +1,9 @@
+{
+  "config": { "slug": "public", "title": "Status des services", "published": true },
+  "incident": null,
+  "publicGroupList": [
+    { "id": 1, "name": "Médias", "weight": 1, "monitorList": [ { "id": 1, "name": "Jellyfin" }, { "id": 2, "name": "Radarr" } ] },
+    { "id": 2, "name": "Cloud", "weight": 2, "monitorList": [ { "id": 3, "name": "Seafile" } ] }
+  ],
+  "maintenanceList": []
+}

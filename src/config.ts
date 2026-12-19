@@ -1,0 +1,129 @@
+import { z } from 'zod';
+
+/** Empty strings in env files mean "not set". */
+const optionalString = z
+  .string()
+  .trim()
+  .transform((v) => (v === '' ? undefined : v))
+  .optional();
+
+const optionalUrl = optionalString.pipe(
+  z
+    .url({ protocol: /^https?$/ })
+    .transform((v) => v.replace(/\/+$/, ''))
+    .optional(),
+);
+
+const seconds = (def: number) => z.coerce.number().int().positive().default(def);
+
+const envSchema = z.object({
+  HOST: z.string().default('0.0.0.0'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+  DB_PATH: z.string().default('./var/nasboard.db'),
+  /** Root of the shared data volume (torrents + media), as seen by this container. */
+  DATA_ROOT: z.string().default('/data'),
+  /** "remotePrefix=localPrefix" pairs separated by commas, applied to paths returned by APIs. */
+  PATH_MAPPINGS: optionalString,
+  HTTP_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
+  TORRENT_POLL_SECONDS: seconds(30),
+  STATUS_POLL_SECONDS: seconds(300),
+
+  RADARR_URL: optionalUrl,
+  RADARR_API_KEY: optionalString,
+  SONARR_URL: optionalUrl,
+  SONARR_API_KEY: optionalString,
+  QBITTORRENT_URL: optionalUrl,
+  QBITTORRENT_USERNAME: optionalString,
+  QBITTORRENT_PASSWORD: optionalString,
+  JELLYFIN_URL: optionalUrl,
+  JELLYFIN_API_KEY: optionalString,
+  SEERR_URL: optionalUrl,
+  SEERR_API_KEY: optionalString,
+  KUMA_URL: optionalUrl,
+  KUMA_STATUS_PAGE: z.string().trim().min(1).default('public'),
+});
+
+export interface PathMapping {
+  from: string;
+  to: string;
+}
+
+export interface ApiKeyService {
+  url: string;
+  apiKey: string;
+}
+
+export interface Config {
+  host: string;
+  port: number;
+  logLevel: string;
+  dbPath: string;
+  dataRoot: string;
+  pathMappings: PathMapping[];
+  httpTimeoutMs: number;
+  torrentPollSeconds: number;
+  statusPollSeconds: number;
+  radarr?: ApiKeyService;
+  sonarr?: ApiKeyService;
+  qbittorrent?: { url: string; username?: string; password?: string };
+  jellyfin?: ApiKeyService;
+  seerr?: ApiKeyService;
+  kuma?: { url: string; statusPage: string };
+}
+
+export class ConfigError extends Error {}
+
+function parseMappings(raw: string | undefined): PathMapping[] {
+  if (!raw) return [];
+  return raw.split(',').map((pair) => {
+    const [from, to, ...rest] = pair.split('=').map((s) => s.trim());
+    if (!from || !to || rest.length > 0) {
+      throw new ConfigError(`PATH_MAPPINGS: invalid pair "${pair}" (expected remote=local)`);
+    }
+    return { from, to };
+  });
+}
+
+function apiKeyService(
+  name: string,
+  url: string | undefined,
+  apiKey: string | undefined,
+): ApiKeyService | undefined {
+  if (!url) return undefined;
+  if (!apiKey) throw new ConfigError(`${name}_URL is set but ${name}_API_KEY is missing`);
+  return { url, apiKey };
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const parsed = envSchema.safeParse(env);
+  if (!parsed.success) {
+    const details = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    throw new ConfigError(`Invalid configuration: ${details}`);
+  }
+  const e = parsed.data;
+  const qbit = e.QBITTORRENT_URL;
+  if (qbit && Boolean(e.QBITTORRENT_USERNAME) !== Boolean(e.QBITTORRENT_PASSWORD)) {
+    throw new ConfigError('QBITTORRENT_USERNAME and QBITTORRENT_PASSWORD must be set together');
+  }
+
+  return {
+    host: e.HOST,
+    port: e.PORT,
+    logLevel: e.LOG_LEVEL,
+    dbPath: e.DB_PATH,
+    dataRoot: e.DATA_ROOT,
+    pathMappings: parseMappings(e.PATH_MAPPINGS),
+    httpTimeoutMs: e.HTTP_TIMEOUT_MS,
+    torrentPollSeconds: e.TORRENT_POLL_SECONDS,
+    statusPollSeconds: e.STATUS_POLL_SECONDS,
+    radarr: apiKeyService('RADARR', e.RADARR_URL, e.RADARR_API_KEY),
+    sonarr: apiKeyService('SONARR', e.SONARR_URL, e.SONARR_API_KEY),
+    qbittorrent: qbit
+      ? { url: qbit, username: e.QBITTORRENT_USERNAME, password: e.QBITTORRENT_PASSWORD }
+      : undefined,
+    jellyfin: apiKeyService('JELLYFIN', e.JELLYFIN_URL, e.JELLYFIN_API_KEY),
+    seerr: apiKeyService('SEERR', e.SEERR_URL, e.SEERR_API_KEY),
+    kuma: e.KUMA_URL ? { url: e.KUMA_URL, statusPage: e.KUMA_STATUS_PAGE } : undefined,
+  };
+}

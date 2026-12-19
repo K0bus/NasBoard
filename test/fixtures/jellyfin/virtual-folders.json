@@ -1,0 +1,4 @@
+[
+  { "Name": "Films", "CollectionType": "movies", "Locations": ["/data/media/movies"] },
+  { "Name": "Séries", "CollectionType": "tvshows", "Locations": ["/data/media/tv"] }
+]

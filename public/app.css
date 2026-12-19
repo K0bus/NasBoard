@@ -1,0 +1,134 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f5f6f8;
+  --card: #fff;
+  --text: #1c1f24;
+  --muted: #6b7280;
+  --border: #e3e6ea;
+  --ok: #1f9d55;
+  --warning: #c98a00;
+  --error: #d64545;
+  --unknown: #8b93a1;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418;
+    --card: #1a1e24;
+    --text: #e6e8eb;
+    --muted: #9aa3ae;
+    --border: #2a3038;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    15px / 1.45 system-ui,
+    sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+.topbar {
+  padding: 0.75rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+.brand {
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+}
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+h1 {
+  font-size: 1.3rem;
+  margin: 0 0 1rem;
+}
+.grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--unknown);
+  border-radius: 8px;
+  padding: 1rem;
+}
+.card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+.card h2 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+.badge {
+  font-size: 0.75rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--unknown);
+}
+.health-ok {
+  border-left-color: var(--ok);
+}
+.health-ok .badge {
+  background: var(--ok);
+}
+.health-warning {
+  border-left-color: var(--warning);
+}
+.health-warning .badge {
+  background: var(--warning);
+}
+.health-error {
+  border-left-color: var(--error);
+}
+.health-error .badge {
+  background: var(--error);
+}
+.muted {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0.25rem 0;
+}
+.error {
+  color: var(--error);
+  font-size: 0.85rem;
+  word-break: break-word;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0.75rem 0;
+}
+.metrics div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.metrics dt {
+  color: var(--muted);
+}
+.metrics dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.messages {
+  margin: 0.5rem 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+}
+.empty {
+  color: var(--muted);
+}

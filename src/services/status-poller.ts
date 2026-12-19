@@ -1,0 +1,79 @@
+import type { FastifyBaseLogger } from 'fastify';
+import { offlineStatus, type ServiceStatus, type StatusSource } from '../connectors/types.js';
+import type { Db } from '../db/index.js';
+
+interface Scheduled {
+  source: StatusSource;
+  intervalMs: number;
+}
+
+/**
+ * Polls each connector on its own interval and keeps the latest status in memory and in SQLite,
+ * so the dashboard never waits on a slow service and survives restarts with the last known state.
+ */
+export class StatusPoller {
+  private readonly cache = new Map<string, ServiceStatus>();
+  private readonly timers: NodeJS.Timeout[] = [];
+  private readonly inFlight = new Set<string>();
+
+  constructor(
+    private readonly db: Db,
+    private readonly scheduled: Scheduled[],
+    private readonly log: FastifyBaseLogger,
+  ) {
+    const rows = db.prepare('SELECT payload FROM service_status').all();
+    for (const row of rows) {
+      const status = JSON.parse(String(row.payload)) as ServiceStatus;
+      if (scheduled.some((s) => s.source.id === status.service))
+        this.cache.set(status.service, status);
+    }
+  }
+
+  start(): void {
+    for (const s of this.scheduled) {
+      void this.refresh(s.source);
+      const timer = setInterval(() => void this.refresh(s.source), s.intervalMs);
+      timer.unref();
+      this.timers.push(timer);
+    }
+  }
+
+  stop(): void {
+    for (const t of this.timers) clearInterval(t);
+    this.timers.length = 0;
+  }
+
+  async refresh(source: StatusSource): Promise<ServiceStatus> {
+    if (this.inFlight.has(source.id))
+      return this.cache.get(source.id) ?? offlineStatus(source, 'pending');
+    this.inFlight.add(source.id);
+    let status: ServiceStatus;
+    try {
+      status = await source.status();
+    } catch (err) {
+      status = offlineStatus(source, err);
+      this.log.warn({ service: source.id, err: status.error }, 'status check failed');
+    } finally {
+      this.inFlight.delete(source.id);
+    }
+    this.cache.set(source.id, status);
+    this.db
+      .prepare(
+        `INSERT INTO service_status (service, payload, checked_at) VALUES (?, ?, ?)
+         ON CONFLICT(service) DO UPDATE SET payload = excluded.payload, checked_at = excluded.checked_at`,
+      )
+      .run(status.service, JSON.stringify(status), status.checkedAt);
+    return status;
+  }
+
+  /** Latest statuses, in the configured order; services never checked yet are omitted. */
+  snapshot(): ServiceStatus[] {
+    return this.scheduled
+      .map((s) => this.cache.get(s.source.id))
+      .filter((s): s is ServiceStatus => s !== undefined);
+  }
+
+  pending(): StatusSource[] {
+    return this.scheduled.map((s) => s.source).filter((s) => !this.cache.has(s.id));
+  }
+}

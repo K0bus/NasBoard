@@ -1,0 +1,94 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { buildApp } from '../src/app.js';
+import { loadConfig } from '../src/config.js';
+import type { ServiceStatus, StatusSource } from '../src/connectors/types.js';
+import { openDb } from '../src/db/index.js';
+import type { Registry } from '../src/services/registry.js';
+
+const fakeSource = (impl: () => Promise<ServiceStatus>): StatusSource => ({
+  id: 'seerr',
+  name: 'Seerr <script>',
+  status: impl,
+});
+
+function registryWith(source: StatusSource): Registry {
+  return { mediaManagers: [], all: [source] };
+}
+
+let close: (() => Promise<void>) | undefined;
+afterEach(async () => {
+  await close?.();
+  close = undefined;
+});
+
+async function makeApp(registry?: Registry) {
+  const app = await buildApp({
+    config: loadConfig({ LOG_LEVEL: 'warn' }),
+    db: openDb(':memory:'),
+    registry,
+    startPolling: false,
+  });
+  close = () => app.close();
+  return app;
+}
+
+describe('app', () => {
+  it('answers the health check', async () => {
+    const app = await makeApp();
+    const res = await app.inject('/healthz');
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ status: 'ok' });
+  });
+
+  it('renders the dashboard with an empty state', async () => {
+    const app = await makeApp();
+    const res = await app.inject('/');
+    expect(res.headers['content-type']).toContain('text/html');
+    expect(res.body).toContain('Aucun service configuré');
+  });
+
+  it('renders service cards and escapes untrusted text', async () => {
+    const source = fakeSource(async () => ({
+      service: 'seerr',
+      name: 'Seerr <script>',
+      online: true,
+      version: '3.5.2',
+      health: 'ok',
+      messages: ['<img src=x onerror=alert(1)>'],
+      metrics: { requests: 3 },
+      checkedAt: new Date().toISOString(),
+    }));
+    const app = await makeApp(registryWith(source));
+    const pending = await app.inject('/fragments/status');
+    expect(pending.body).toContain('Première vérification');
+
+    expect((await app.inject('/api/status')).json()).toEqual({ services: [], pending: ['seerr'] });
+
+    await app.nasboard.poller.refresh(source);
+    const html = (await app.inject('/fragments/status')).body;
+    expect(html).toContain('Seerr &lt;script>');
+    expect(html).toContain('&lt;img src=x onerror=alert(1)>');
+    expect(html).not.toContain('<img');
+    expect(html).not.toContain('<script>');
+    expect(html).toContain('v3.5.2');
+  });
+
+  it('marks a failing service offline instead of crashing', async () => {
+    const source = fakeSource(async () => {
+      throw new Error('seerr: /api/v1/status: HTTP 401');
+    });
+    const app = await makeApp(registryWith(source));
+    const status = await app.nasboard.poller.refresh(source);
+    expect(status).toMatchObject({
+      online: false,
+      health: 'error',
+      error: 'seerr: /api/v1/status: HTTP 401',
+    });
+    const res = await app.inject('/fragments/status');
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toContain('Hors ligne');
+    // The last status is persisted for the next start.
+    const row = app.nasboard.db.prepare('SELECT service FROM service_status').get();
+    expect(row?.service).toBe('seerr');
+  });
+});

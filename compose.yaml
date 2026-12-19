@@ -1,0 +1,54 @@
+# Test / reference deployment on the Unraid NAS. The production stack will live in the
+# MyHomeLab GitOps repo (apps/nasboard): Arcane has no .env in its stage dir, so values
+# are interpolated from ${VAR} there instead of env_file.
+#
+# Until local accounts exist (step 6), NasBoard has NO authentication of its own:
+# keep it behind Authentik (authentik@file) and do not publish its port on the host.
+services:
+  nasboard:
+    image: ghcr.io/k0bus/nasboard:${NASBOARD_TAG:-main}
+    container_name: nasboard
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ:-Europe/Paris}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - RADARR_URL=http://radarr:7878
+      - RADARR_API_KEY=${RADARR_API_KEY}
+      - SONARR_URL=http://sonarr:8989
+      - SONARR_API_KEY=${SONARR_API_KEY}
+      - QBITTORRENT_URL=http://gluetun:8080
+      - QBITTORRENT_USERNAME=${QBITTORRENT_USERNAME}
+      - QBITTORRENT_PASSWORD=${QBITTORRENT_PASSWORD}
+      - JELLYFIN_URL=http://jellyfin:8096
+      - JELLYFIN_API_KEY=${JELLYFIN_API_KEY}
+      - SEERR_URL=http://jellyseerr:5055
+      - SEERR_API_KEY=${SEERR_API_KEY}
+      - KUMA_URL=http://uptime-kuma:3001
+      - KUMA_STATUS_PAGE=${KUMA_STATUS_PAGE:-public}
+    volumes:
+      - ${UNRAID_APP_DIR:-/mnt/user/app}/nasboard:/config
+      # One volume for torrents + media so hardlinks stay visible. Read-only until deletions exist.
+      - ${UNRAID_DATA_DIR:-/mnt/user/data}:/data:ro
+    networks:
+      - media-network
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.nasboard.rule=Host(`board.${DOMAIN}`)"
+      - "traefik.http.routers.nasboard.entrypoints=https"
+      - "traefik.http.routers.nasboard.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.nasboard.middlewares=authentik@file"
+      - "traefik.http.services.nasboard.loadbalancer.server.port=3000"
+      - "folder.view3=03-Applications"
+      - "net.unraid.docker.webui=https://board.${DOMAIN}"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+networks:
+  media-network:
+    external: true
+  proxy:
+    external: true

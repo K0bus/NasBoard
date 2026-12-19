@@ -1,0 +1,113 @@
+export type ServiceId = 'radarr' | 'sonarr' | 'qbittorrent' | 'jellyfin' | 'seerr' | 'kuma';
+
+export type HealthLevel = 'ok' | 'warning' | 'error' | 'unknown';
+
+export interface HealthItem {
+  level: HealthLevel;
+  source: string;
+  message: string;
+}
+
+/** Snapshot of a service, safe to send to the browser (never contains URLs or secrets). */
+export interface ServiceStatus {
+  service: ServiceId;
+  name: string;
+  online: boolean;
+  version?: string;
+  health: HealthLevel;
+  messages: string[];
+  metrics: Record<string, number | string>;
+  checkedAt: string;
+  error?: string;
+}
+
+export interface StatusSource {
+  readonly id: ServiceId;
+  readonly name: string;
+  status(): Promise<ServiceStatus>;
+}
+
+/** A media file the *arr considers part of its library. Paths are already mapped locally. */
+export interface ReferencedFile {
+  path: string;
+  size: number;
+  itemId: number;
+  itemTitle: string;
+}
+
+export interface QueueItem {
+  id: number;
+  title: string;
+  status: string;
+  size: number;
+  sizeLeft: number;
+  downloadId?: string;
+  outputPath?: string;
+}
+
+export interface HistoryItem {
+  id: number;
+  date: string;
+  eventType: string;
+  sourceTitle: string;
+  downloadId?: string;
+  itemId?: number;
+}
+
+export interface MediaManager extends StatusSource {
+  readonly id: 'radarr' | 'sonarr';
+  health(): Promise<HealthItem[]>;
+  listReferencedFiles(): Promise<ReferencedFile[]>;
+  queue(): Promise<QueueItem[]>;
+  history(since: Date): Promise<HistoryItem[]>;
+}
+
+export type TorrentState =
+  'downloading' | 'seeding' | 'paused' | 'stalled' | 'checking' | 'queued' | 'error' | 'other';
+
+export interface Torrent {
+  hash: string;
+  name: string;
+  state: TorrentState;
+  rawState: string;
+  savePath: string;
+  contentPath: string;
+  size: number;
+  progress: number;
+  ratio: number;
+  seedingTimeSeconds: number;
+  addedOn: string;
+  category: string;
+  tags: string[];
+  tracker: string;
+}
+
+export interface TorrentFile {
+  path: string;
+  size: number;
+  progress: number;
+}
+
+export interface TorrentClient extends StatusSource {
+  listTorrents(): Promise<Torrent[]>;
+  listFiles(hash: string): Promise<TorrentFile[]>;
+}
+
+export function worstHealth(levels: HealthLevel[]): HealthLevel {
+  if (levels.includes('error')) return 'error';
+  if (levels.includes('warning')) return 'warning';
+  return 'ok';
+}
+
+export function offlineStatus(source: StatusSource, err: unknown): ServiceStatus {
+  return {
+    service: source.id,
+    name: source.name,
+    online: false,
+    health: 'error',
+    messages: [],
+    metrics: {},
+    checkedAt: new Date().toISOString(),
+    error: err instanceof Error ? err.message : String(err),
+  };
+}

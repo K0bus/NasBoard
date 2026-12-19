@@ -1,0 +1,3 @@
+{ "page": 1, "pageSize": 500, "totalRecords": 1, "records": [
+  { "id": 99, "title": "Wanted.2027.1080p.WEB", "status": "downloading", "trackedDownloadState": "downloading", "size": 1000, "sizeleft": 400, "downloadId": "ABCDEF", "outputPath": "/data/torrents/movies/Wanted.2027.1080p.WEB" }
+] }

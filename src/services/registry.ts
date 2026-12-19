@@ -1,0 +1,44 @@
+import type { Config } from '../config.js';
+import { JellyfinClient } from '../connectors/jellyfin.js';
+import { QbittorrentClient } from '../connectors/qbittorrent.js';
+import { RadarrClient } from '../connectors/radarr.js';
+import { SeerrClient } from '../connectors/seerr.js';
+import { SonarrClient } from '../connectors/sonarr.js';
+import type { MediaManager, StatusSource, TorrentClient } from '../connectors/types.js';
+import { UptimeKumaClient } from '../connectors/uptime-kuma.js';
+import { createPathMapper } from '../lib/paths.js';
+
+/** Connectors built from the configuration. A service without a URL is simply absent. */
+export interface Registry {
+  mediaManagers: MediaManager[];
+  torrentClient?: TorrentClient;
+  jellyfin?: JellyfinClient;
+  seerr?: SeerrClient;
+  kuma?: UptimeKumaClient;
+  /** Every connector, in dashboard order. */
+  all: StatusSource[];
+}
+
+export function createRegistry(config: Config): Registry {
+  const timeoutMs = config.httpTimeoutMs;
+  const mapPath = createPathMapper(config.pathMappings);
+
+  const mediaManagers: MediaManager[] = [];
+  if (config.radarr)
+    mediaManagers.push(new RadarrClient({ service: config.radarr, timeoutMs, mapPath }));
+  if (config.sonarr)
+    mediaManagers.push(new SonarrClient({ service: config.sonarr, timeoutMs, mapPath }));
+  const torrentClient = config.qbittorrent
+    ? new QbittorrentClient({ ...config.qbittorrent, timeoutMs, mapPath })
+    : undefined;
+  const jellyfin = config.jellyfin ? new JellyfinClient(config.jellyfin, timeoutMs) : undefined;
+  const seerr = config.seerr ? new SeerrClient(config.seerr, timeoutMs) : undefined;
+  const kuma = config.kuma
+    ? new UptimeKumaClient(config.kuma.url, config.kuma.statusPage, timeoutMs)
+    : undefined;
+
+  const all = [...mediaManagers, torrentClient, jellyfin, seerr, kuma].filter(
+    (s): s is NonNullable<typeof s> => s !== undefined,
+  );
+  return { mediaManagers, torrentClient, jellyfin, seerr, kuma, all };
+}

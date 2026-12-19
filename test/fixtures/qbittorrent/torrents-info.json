@@ -1,0 +1,5 @@
+[
+  { "hash": "aaa111", "name": "Apex.2026.PROPER.MULTi.VF2.1080p.WEB.x264-SUPPLY", "state": "stalledUP", "save_path": "/data/torrents/movies", "content_path": "/data/torrents/movies/Apex.2026.PROPER.MULTi.VF2.1080p.WEB.x264-SUPPLY", "size": 4200000000, "total_size": 4200000000, "progress": 1, "ratio": 1.7, "seeding_time": 86400, "added_on": 1797000000, "category": "radarr", "tags": "", "tracker": "https://tracker.example/announce" },
+  { "hash": "bbb222", "name": "Wanted.2027.1080p.WEB", "state": "downloading", "save_path": "/data/torrents/movies", "content_path": "/data/torrents/movies/Wanted.2027.1080p.WEB", "size": 1000, "progress": 0.6, "ratio": 0, "seeding_time": 0, "added_on": 1797600000, "category": "radarr", "tags": "cross-seed, foo", "tracker": "" },
+  { "hash": "ccc333", "name": "Broken", "state": "missingFiles", "save_path": "/data/torrents/tv", "content_path": "/data/torrents/tv/Broken", "size": 10, "progress": 1, "ratio": 3, "seeding_time": 100, "added_on": 1790000000, "category": "sonarr", "tags": "", "tracker": "" }
+]

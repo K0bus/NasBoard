@@ -1,0 +1,14 @@
+[
+  {
+    "id": 1, "title": "Apex", "year": 2026, "hasFile": true, "monitored": true, "sizeOnDisk": 4200000000,
+    "path": "/data/media/movies/Apex (2026)",
+    "movieFile": { "id": 11, "movieId": 1, "relativePath": "Apex.2026.PROPER.MULTi.VF2.1080p.WEB.x264-SUPPLY.mkv", "path": "/data/media/movies/Apex (2026)/Apex.2026.PROPER.MULTi.VF2.1080p.WEB.x264-SUPPLY.mkv", "size": 4200000000 }
+  },
+  {
+    "id": 2, "title": "La Cité de la Peur", "year": 1994, "hasFile": true, "monitored": true, "sizeOnDisk": 2000000000,
+    "path": "/data/media/movies/Fear City - A Family-Style Comedy (1994)",
+    "movieFile": { "id": 12, "movieId": 2, "relativePath": "La Cité de la Peur (1994).mkv", "size": 2000000000 }
+  },
+  { "id": 3, "title": "Wanted", "year": 2027, "hasFile": false, "monitored": true, "sizeOnDisk": 0 },
+  { "id": 4, "title": "Unmonitored", "year": 1990, "hasFile": false, "monitored": false, "sizeOnDisk": 0 }
+]
