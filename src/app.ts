@@ -26,6 +26,8 @@ export interface AppDeps {
   registry?: Registry;
   /** Start background polling and scheduled scans (disabled in tests). */
   startPolling?: boolean;
+  /** Tests: how long deletions wait for the torrent client to remove data. */
+  deletionSettleMs?: number;
 }
 
 export interface AppContext {
@@ -119,6 +121,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     remover,
     audit,
     log: app.log,
+    dataSettleMs: deps.deletionSettleMs,
   });
   const ctx: AppContext = {
     config,

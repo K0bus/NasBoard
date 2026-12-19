@@ -141,6 +141,7 @@ beforeEach(async () => {
     db: openDb(':memory:'),
     registry,
     startPolling: false,
+    deletionSettleMs: 50,
   });
   const { users, sessions } = app.nasboard;
   admin = `nasboard_session=${sessions.create((await users.create('admin', 'correct-horse-battery', 'admin')).id, {})}`;
@@ -292,6 +293,24 @@ describe('deletion execution', () => {
       .run(old);
     expect((await execute(old)).body).toContain('expiré');
     expect(deleteCalls).toHaveLength(1);
+  });
+
+  it('reports data the torrent client could not delete (permissions)', async () => {
+    const { planId } = await prepare([`torrent:${H('b')}`]);
+    const original = client.deleteTorrents;
+    // Like qBittorrent without write access: the torrent goes, its files stay, no error.
+    client.deleteTorrents = async (hashes, deleteFiles) => {
+      deleteCalls.push({ hashes, deleteFiles });
+      torrents = torrents.filter((t) => !hashes.includes(t.torrent.hash));
+    };
+    try {
+      await execute(planId);
+    } finally {
+      client.deleteTorrents = original;
+    }
+    const [result] = app.nasboard.deletions.resultsOf(planId);
+    expect(result).toMatchObject({ kind: 'torrent', status: 'failed' });
+    expect(result?.message).toContain("n'a pas effacé 1/1 fichier(s)");
   });
 
   it('keeps the torrent files in torrent-only mode', async () => {

@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { lstat } from 'node:fs/promises';
 import type { AuditLog } from '../auth/audit.js';
 import type { User } from '../auth/users.js';
 import { mapLimit } from '../connectors/http.js';
@@ -71,6 +72,8 @@ export class DeletionService {
       remover: FileRemover;
       audit: AuditLog;
       log: Logger;
+      /** How long to wait for the torrent client to remove the data (it does so in background). */
+      dataSettleMs?: number;
     },
   ) {}
 
@@ -224,7 +227,24 @@ export class DeletionService {
           deletable.map((i) => i.key),
           mode === 'with-data',
         );
-        for (const item of deletable) record(item, { status: 'done', mode });
+        // The client answers before removing the data, and fails silently when it may not
+        // (permissions): check that the files are really gone instead of trusting it.
+        const left =
+          mode === 'with-data'
+            ? await this.remainingFiles(deletable.flatMap((i) => i.paths))
+            : new Set<string>();
+        for (const item of deletable) {
+          const kept = item.paths.filter((p) => left.has(p));
+          if (kept.length === 0) {
+            record(item, { status: 'done', mode });
+          } else {
+            record(item, {
+              status: 'failed',
+              mode,
+              message: `torrent retiré, mais le client n'a pas effacé ${kept.length}/${item.paths.length} fichier(s) (droits du client torrent sur le dossier ?) : ils apparaîtront en fichiers sans torrent`,
+            });
+          }
+        }
       } catch (err) {
         for (const item of deletable) {
           record(item, { status: 'failed', mode, message: (err as Error).message });
@@ -279,6 +299,25 @@ export class DeletionService {
       });
     }
     return this.finish(plan, user, results, usedTrash ? batch : undefined, ip, allPaths);
+  }
+
+  /** Paths still present once the client had time to delete them. */
+  private async remainingFiles(paths: string[]): Promise<Set<string>> {
+    const deadline = Date.now() + (this.deps.dataSettleMs ?? 15_000);
+    let left = paths;
+    for (;;) {
+      const exists = await Promise.all(
+        left.map((p) =>
+          lstat(p).then(
+            () => true,
+            () => false,
+          ),
+        ),
+      );
+      left = left.filter((_, i) => exists[i]);
+      if (left.length === 0 || Date.now() >= deadline) return new Set(left);
+      await new Promise((r) => setTimeout(r, 500));
+    }
   }
 
   private async finish(

@@ -86,7 +86,10 @@ rescane aussitôt ce qu'un import, un renommage ou une suppression a touché.
 ## 6. Autoriser les suppressions de fichiers (facultatif)
 
 Supprimer un **torrent** (avec ou sans ses données) passe par le client torrent : aucun droit
-d'écriture n'est nécessaire, `/data` peut rester en `:ro`.
+d'écriture n'est nécessaire à NasBoard, `/data` peut rester en `:ro`. C'est en revanche le
+**client torrent** qui doit pouvoir écrire dans les dossiers de ses téléchargements : sinon il
+retire le torrent mais laisse ses fichiers, sans le signaler. NasBoard vérifie et l'indique
+alors en échec dans le journal ; les fichiers restants passent en « fichiers sans torrent ».
 
 Supprimer des **fichiers** (médias orphelins, fichiers de torrents sans torrent) demande `/data`
 en lecture-écriture, et que l'utilisateur du conteneur puisse écrire dans les **dossiers** qui
