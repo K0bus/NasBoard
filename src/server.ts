@@ -1,6 +1,8 @@
 import { buildApp } from './app.js';
 import { ConfigError, loadConfig } from './config.js';
 import { openDb } from './db/index.js';
+import { SecretError } from './settings/crypto.js';
+import { SettingsError } from './settings/schema.js';
 
 async function main(): Promise<void> {
   let config: ReturnType<typeof loadConfig>;
@@ -15,7 +17,17 @@ async function main(): Promise<void> {
   }
 
   const db = openDb(config.dbPath);
-  const app = await buildApp({ config, db });
+  let app: Awaited<ReturnType<typeof buildApp>>;
+  try {
+    app = await buildApp({ config, db, env: process.env });
+  } catch (err) {
+    // Invalid legacy variables during the one-time import, or an unusable NASBOARD_SECRET_KEY.
+    if (err instanceof SettingsError || err instanceof SecretError) {
+      console.error(`Configuration: ${err.message}`);
+      process.exit(1);
+    }
+    throw err;
+  }
 
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'shutting down');

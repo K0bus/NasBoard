@@ -526,12 +526,15 @@ export function OrphansPage(
 
           <details open={seedingTorrents.length > 0}>
             <summary>Torrents orphelins en seed obligatoire ({n(seedingTorrents.length)})</summary>
-            <p class="muted" safe>
-              Orphelins, mais pas encore au ratio ou à la durée de seed demandés par leur tracker
-              (SEED_RULES) ; proposés à la suppression dès que l'un des deux est atteint.{' '}
-              {props.seedRules && props.seedRules.length > 0
-                ? `Règles : ${props.seedRules.join(' ; ')}.`
-                : 'Aucune règle configurée.'}
+            <p class="muted">
+              Orphelins, mais pas encore au ratio ou à la durée de seed demandés par leur tracker ;
+              proposés à la suppression dès que l'un des deux est atteint.{' '}
+              <span safe>
+                {props.seedRules && props.seedRules.length > 0
+                  ? `Règles : ${props.seedRules.join(' ; ')}.`
+                  : 'Aucune règle configurée.'}
+              </span>{' '}
+              {admin ? <a href="/admin/orphans">Modifier les règles</a> : ''}
             </p>
             {seedingTorrents.length > 0 ? (
               <TorrentTable torrents={seedingTorrents} mode="seeding" />

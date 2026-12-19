@@ -64,7 +64,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
       ip: req.ip,
       userAgent: req.headers['user-agent'],
     });
-    setSessionCookie(reply, req, token, ctx.config.session.ttlDays);
+    setSessionCookie(reply, req, token, ctx.settings.get().session.ttlDays);
     ctx.users.touchLogin(found.user.id);
     ctx.audit.record('login', { username: found.user.username, ip: req.ip });
     return reply.redirect(next, 303);
@@ -125,25 +125,19 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
     reply: FastifyReply,
     code: number,
     extra: { error?: string; ok?: string },
-  ) =>
-    html(
-      reply,
-      code,
-      <UsersPage
-        user={req.user as User}
-        users={ctx.users.list()}
-        audit={ctx.audit.recent(30)}
-        {...extra}
-      />,
-    );
+  ) => html(reply, code, <UsersPage user={req.user as User} users={ctx.users.list()} {...extra} />);
+
+  app.get('/users', { preHandler: requireAdmin }, async (_req, reply) =>
+    reply.redirect('/admin/users', 301),
+  );
 
   app.get<{ Querystring: { ok?: string } }>(
-    '/users',
+    '/admin/users',
     { preHandler: requireAdmin },
     async (req, reply) => usersPage(req, reply, 200, { ok: OK_MESSAGES[req.query.ok ?? ''] }),
   );
 
-  app.post<{ Body: Form }>('/users', { preHandler: requireAdmin }, async (req, reply) => {
+  app.post<{ Body: Form }>('/admin/users', { preHandler: requireAdmin }, async (req, reply) => {
     const admin = req.user as User;
     const role: Role = req.body?.role === 'admin' ? 'admin' : 'viewer';
     const password = str(req.body?.password);
@@ -161,11 +155,11 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
       if (err instanceof AccountError) return usersPage(req, reply, 400, { error: err.message });
       throw err;
     }
-    return reply.redirect('/users?ok=created', 303);
+    return reply.redirect('/admin/users?ok=created', 303);
   });
 
   app.post<{ Params: { id: string; action: string }; Body: Form }>(
-    '/users/:id/:action',
+    '/admin/users/:id/:action',
     { preHandler: requireAdmin },
     async (req, reply) => {
       const admin = req.user as User;
@@ -215,7 +209,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
           ? `${target.username} → ${req.body?.role === 'admin' ? 'admin' : 'viewer'}`
           : target.username;
       ctx.audit.record(`user.${action}`, { username: admin.username, detail, ip: req.ip });
-      return reply.redirect(`/users?ok=${action}`, 303);
+      return reply.redirect(`/admin/users?ok=${action}`, 303);
     },
   );
 }

@@ -15,10 +15,11 @@ export class StatusPoller {
   private readonly cache = new Map<string, ServiceStatus>();
   private readonly timers: NodeJS.Timeout[] = [];
   private readonly inFlight = new Set<string>();
+  private started = false;
 
   constructor(
     private readonly db: Db,
-    private readonly scheduled: Scheduled[],
+    private scheduled: Scheduled[],
     private readonly log: FastifyBaseLogger,
   ) {
     const rows = db.prepare('SELECT payload FROM service_status').all();
@@ -30,6 +31,7 @@ export class StatusPoller {
   }
 
   start(): void {
+    this.started = true;
     for (const s of this.scheduled) {
       void this.refresh(s.source);
       const timer = setInterval(() => void this.refresh(s.source), s.intervalMs);
@@ -39,8 +41,21 @@ export class StatusPoller {
   }
 
   stop(): void {
+    this.started = false;
     for (const t of this.timers) clearInterval(t);
     this.timers.length = 0;
+  }
+
+  /** New connectors or intervals (settings changed): statuses of removed services are dropped. */
+  reschedule(scheduled: Scheduled[]): void {
+    const running = this.started;
+    this.stop();
+    this.scheduled = scheduled;
+    const ids = new Set<string>(scheduled.map((s) => s.source.id));
+    for (const id of this.cache.keys()) if (!ids.has(id)) this.cache.delete(id);
+    // A connector whose address or key changed must not keep showing its previous state.
+    for (const s of scheduled) this.cache.delete(s.source.id);
+    if (running) this.start();
   }
 
   async refresh(source: StatusSource): Promise<ServiceStatus> {

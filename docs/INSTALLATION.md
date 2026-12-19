@@ -37,11 +37,11 @@ Partir de [`compose.yaml`](../compose.yaml) :
 1. **Utilisateur** : le même que vos *arr (`user: "PUID:PGID"`). Créer le dossier de config à son
    nom : `mkdir config && chown 99:100 config`.
 2. **Volumes** : `/config` (base), et votre dossier `data` monté sur `/data`, **au même chemin
-   que dans les *arr** si possible ; sinon, `PATH_MAPPINGS`.
+   que dans les *arr** si possible ; sinon, des correspondances de chemins (administration).
 3. **Réseau** : rejoindre le réseau Docker des *arr et du client torrent pour les joindre par
    leur nom (`http://radarr:7878`), ou utiliser l'IP du NAS et les ports publiés.
-4. **Clés API** : dans un fichier `.env` à côté du compose (jamais versionné), ou dans l'interface
-   de votre gestionnaire de conteneurs.
+4. **Services et clés API** : rien à mettre dans le compose. Ils se règlent dans l'interface,
+   menu *Administration*, après la création du premier compte (étape 3).
 
 ```bash
 docker compose up -d
@@ -56,8 +56,15 @@ Le mot de passe (10 caractères minimum) est demandé sans écho :
 docker exec -it nasboard node dist/cli.js user:create admin
 ```
 
-Ensuite, depuis l'interface : page **Utilisateurs** pour les autres comptes (administrateur ou
-lecteur). Mot de passe perdu : `docker exec -it nasboard node dist/cli.js user:password admin`.
+Ensuite, dans l'interface, menu **Administration** :
+
+- **Connecteurs** : adresse et clé de Radarr, Sonarr, qBittorrent, Jellyfin, Seerr et Uptime
+  Kuma, avec un bouton « Tester » ;
+- **Général** : dossiers de la médiathèque et des torrents sous `/data`, correspondances de
+  chemins, intervalles ;
+- **Utilisateurs** : les autres comptes (administrateur ou lecteur).
+
+Mot de passe perdu : `docker exec -it nasboard node dist/cli.js user:password admin`.
 
 ## 4. Exposer l'interface
 
@@ -77,9 +84,10 @@ modifie quelque chose si son `Origin` ne correspond pas au site.
 Sans webhook, NasBoard voit les changements au scan suivant (toutes les 60 minutes). Avec, il
 rescane aussitôt ce qu'un import, un renommage ou une suppression a touché.
 
-1. `WEBHOOK_TOKEN` : un secret de 16 caractères minimum (`openssl rand -hex 24`).
+1. *Administration › Général › Webhooks* : « Générer » crée un jeton et affiche l'URL ;
+   enregistrer.
 2. Radarr et Sonarr, *Settings > Connect > + > Webhook* : URL
-   `http://nasboard:3000/webhooks/radarr?token=<WEBHOOK_TOKEN>` (ou `/sonarr`), méthode `POST`,
+   `http://nasboard:3000/webhooks/radarr?token=<jeton>` (ou `/sonarr`), méthode `POST`,
    déclencheurs *On File Import*, *On File Upgrade*, *On Rename*, *On Movie/Series Delete*,
    *On Movie/Episode File Delete*. Le bouton *Test* doit répondre en vert.
 
@@ -128,12 +136,14 @@ généralement `1000:1000`. Même règle : `torrents` et `media` sur le même sy
 ## Mettre à jour, sauvegarder, désinstaller
 
 - **Mise à jour** : `docker compose pull && docker compose up -d`. Les migrations de la base
-  s'appliquent au démarrage. Épingler une version (`NASBOARD_TAG=1.3`) évite les surprises.
-- **Sauvegarde** : NasBoard copie sa base chaque jour dans `/config/backups`
-  (`BACKUP_KEEP_DAYS`, 14 jours par défaut). La dernière date est affichée aux admins sur la page
+  s'appliquent au démarrage. Épingler une version (`NASBOARD_TAG=2.0`) évite les surprises. Passage de la 1.x à la 2.0 :
+  voir [Configuration](CONFIGURATION.md#mise-à-jour-depuis-la-1x).
+- **Sauvegarde** : NasBoard copie sa base chaque jour dans `/config/backups` (14 jours par
+  défaut, réglable dans *Administration › Général*). Sauvegardez aussi `/config/secret.key` :
+  sans elle, les clés API enregistrées sont à ressaisir. La dernière date est affichée aux admins sur la page
   Services. Pour restaurer : conteneur arrêté, remplacer `nasboard.db` par une copie et
   supprimer `nasboard.db-wal`/`-shm`. Tout le reste se reconstruit (index, orphelins).
-- **Corbeille** : `DATA_ROOT/.nasboard-trash` se vide seule après `TRASH_DAYS` jours ; elle peut
+- **Corbeille** : `DATA_ROOT/.nasboard-trash` se vide seule après le délai réglé dans l'administration (7 jours par défaut) ; elle peut
   être supprimée à la main.
 - **Désinstaller** : supprimer le conteneur, `/config` et, s'il existe,
   `DATA_ROOT/.nasboard-trash`. NasBoard ne modifie rien d'autre.
@@ -144,7 +154,8 @@ généralement `1000:1000`. Même règle : `torrents` et `media` sur le même sy
 |---|---|
 | Carte d'un service en erreur « HTTP 401 » | Clé API ou identifiants faux. |
 | « fetch failed » / délai dépassé | URL injoignable depuis le conteneur : réseau Docker, nom ou port. |
-| Calcul des orphelins : « fichiers absents de l'index (PATH_MAPPINGS ?) » | Les *arr voient les fichiers sous un autre chemin : `PATH_MAPPINGS`. |
+| Calcul des orphelins : « fichiers absents de l'index (correspondances de chemins…) » | Les *arr voient les fichiers sous un autre chemin : *Administration › Général*. |
+| Connecteur « secret illisible » | La clé maître a changé (`secret.key` perdu, `NASBOARD_SECRET_KEY` modifiée) : ressaisir la clé du service. |
 | Tous les torrents orphelins | Copies au lieu de hardlinks, ou deux systèmes de fichiers. |
 | `cross-origin request refused` (403) en enregistrant un formulaire | Le proxy ne transmet pas le `Host` d'origine. |
 | Connexion qui ne tient pas en HTTP | Cookie `Secure` : servir en HTTPS, ou vérifier `TRUST_PROXY`. |

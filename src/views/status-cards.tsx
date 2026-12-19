@@ -1,3 +1,4 @@
+import { connectorIconUrl } from '../apps/icons.js';
 import type { ServiceStatus, StatusSource } from '../connectors/types.js';
 import { formatBytes, formatRelative, formatSpeed } from '../lib/format.js';
 
@@ -40,12 +41,22 @@ function metricValue(key: string, value: number | string): string {
   return value;
 }
 
+function ServiceTitle({ id, name }: { id: string; name: string }) {
+  const icon = connectorIconUrl(id);
+  return (
+    <h2 class="service-title">
+      {icon ? <img class="service-icon" src={icon} alt="" width="28" height="28" /> : ''}
+      <span safe>{name}</span>
+    </h2>
+  );
+}
+
 export function StatusCard({ status }: { status: ServiceStatus }) {
   const health = status.online ? status.health : 'error';
   return (
     <article class={`card health-${health}`} id={`card-${status.service}`}>
       <header>
-        <h2 safe>{status.name}</h2>
+        <ServiceTitle id={status.service} name={status.name} />
         <span class="badge">{status.online ? HEALTH_LABEL[health] : 'Hors ligne'}</span>
       </header>
       {status.version ? (
@@ -90,7 +101,7 @@ export function PendingCard({ source }: { source: StatusSource }) {
   return (
     <article class="card health-unknown" id={`card-${source.id}`}>
       <header>
-        <h2 safe>{source.name}</h2>
+        <ServiceTitle id={source.id} name={source.name} />
         <span class="badge">…</span>
       </header>
       <p class="muted">Première vérification en cours</p>

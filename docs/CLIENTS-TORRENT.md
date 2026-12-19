@@ -16,19 +16,19 @@ C'est tout : NasBoard ne met rien en pause, n'ajoute rien et ne change aucun ré
 
 ## qBittorrent
 
-- `QBITTORRENT_URL` : l'adresse de la WebUI vue depuis NasBoard. Derrière un VPN de type Gluetun,
+- Adresse (*Administration › Connecteurs*) : celle de la WebUI vue depuis NasBoard. Derrière un VPN de type Gluetun,
   c'est l'adresse du conteneur VPN (`http://gluetun:8080`).
 - Identifiants : ceux de la WebUI. Si *Bypass authentication for clients in whitelisted IP
   subnets* couvre le réseau de NasBoard, ils peuvent rester vides.
 - *Options > WebUI* : si *Enable Host header validation* est coché, ajouter le nom utilisé dans
-  `QBITTORRENT_URL` (ex. `gluetun`) à la liste des domaines.
+  l'adresse du connecteur (ex. `gluetun`) à la liste des domaines.
 - Catégories : NasBoard lit celles de Radarr/Sonarr (*Download Clients*) pour distinguer les
   torrents gérés par un *arr des autres (marqués « hors *arr »). Les catégories de cross-seed
   préfixées (`movies.cross`) comptent comme gérées.
 
 ## Sans client torrent
 
-Laisser `QBITTORRENT_URL` vide. NasBoard affiche toujours l'état des services, l'index des
+Laisser le connecteur qBittorrent désactivé. NasBoard affiche toujours l'état des services, l'index des
 fichiers et les **médias orphelins** (fichiers de la bibliothèque inconnus des *arr et sans
 hardlink vers les téléchargements). Il ne classe en revanche **aucun fichier de torrent** : sans
 la liste des torrents, il ne saurait pas lesquels sont encore en seed.
@@ -46,7 +46,7 @@ interface TorrentClient {
   readonly name: string;           // nom affiché
   status(): Promise<ServiceStatus>; // version, santé, compteurs (sans URL ni secret)
   listTorrents(): Promise<Torrent[]>;
-  listFiles(hash: string): Promise<TorrentFile[]>; // chemins absolus, PATH_MAPPINGS appliqué
+  listFiles(hash: string): Promise<TorrentFile[]>; // chemins absolus, correspondances appliquées
   deleteTorrents(hashes: string[], deleteFiles: boolean): Promise<void>;
 }
 ```
@@ -60,8 +60,8 @@ interface TorrentClient {
    rapportent comme `downloadId` (comparé sans tenir compte de la casse).
 2. `deleteTorrents` : refuser toute entrée qui n'est pas un hash valide, ne jamais accepter de
    valeur du genre « all », ne rien appeler pour une liste vide.
-3. `src/config.ts` : variables `<CLIENT>_URL` et identifiants ; une seule configuration de
-   client torrent à la fois.
+3. `src/settings/schema.ts` : un identifiant de connecteur, son libellé et son type
+   (clé API ou identifiants) ; une seule configuration de client torrent à la fois.
 4. `src/services/registry.ts` : construire l'adaptateur dans `torrentClient`.
 5. Tests : réponses réelles enregistrées dans `test/fixtures/<client>/`, et un test par cas
    (authentification, liste, fichiers, suppression, erreurs HTTP), comme

@@ -85,7 +85,7 @@ describe('app', () => {
     const html = (await app.inject('/fragments/status')).body;
     expect(html).toContain('Seerr &lt;script>');
     expect(html).toContain('&lt;img src=x onerror=alert(1)>');
-    expect(html).not.toContain('<img');
+    expect(html).not.toContain('<img src=x');
     expect(html).not.toContain('<script>');
     expect(html).toContain('v3.5.2');
   });

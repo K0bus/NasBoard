@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Db } from '../db/index.js';
+import { BUNDLED_ICONS } from './icons.js';
 
 export interface App {
   id: number;
@@ -32,7 +33,14 @@ export const appInput = z.object({
   description: z.preprocess(blankToUndefined, z.string().max(120).optional()),
   icon: z.preprocess(
     blankToUndefined,
-    z.string().max(8, 'Icône : un emoji ou 1 à 3 caractères.').optional(),
+    z
+      .string()
+      .max(40)
+      .refine(
+        (v) => v.length <= 8 || BUNDLED_ICONS.has(v),
+        'Icône : un emoji, 1 à 3 caractères ou le nom d’une icône de la liste.',
+      )
+      .optional(),
   ),
   category: z.preprocess((v) => (typeof v === 'string' ? v.trim() : ''), z.string().max(40)),
   monitor: z.preprocess(blankToUndefined, z.string().max(100).optional()),

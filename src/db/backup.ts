@@ -49,6 +49,10 @@ export class DbBackup {
     private readonly log?: Logger,
   ) {}
 
+  get keepDays(): number {
+    return this.options.keepDays;
+  }
+
   get enabled(): boolean {
     return this.options.keepDays > 0;
   }

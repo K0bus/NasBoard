@@ -1051,6 +1051,14 @@ details[open] > :not(summary) {
   border: 1px solid var(--glass-border);
   transition: transform 0.3s var(--spring);
 }
+.app-icon.has-img {
+  background: var(--glass-dense);
+}
+.app-icon.has-img img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
 .tile:hover .app-icon {
   transform: scale(1.06) rotate(-4deg);
 }
@@ -1381,4 +1389,101 @@ tr[hidden] {
 .kept-cell > span + button.link,
 td.muted > span + button.link {
   margin-left: 8px;
+}
+
+/* Administration */
+.nav-link .label-short {
+  display: none;
+}
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 18px;
+  padding: 6px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-md);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  width: fit-content;
+  max-width: 100%;
+}
+.admin-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--r-sm, 10px);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+}
+.admin-tab:hover {
+  background: var(--accent-soft);
+}
+.admin-tab[aria-current="page"] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.hint {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.connector-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.connector-head h2 {
+  margin: 0;
+  flex: 1;
+}
+.connector-icon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+.connector-status {
+  margin: 0;
+  min-height: 1.5em;
+}
+.webhook-url code {
+  user-select: all;
+}
+table.rules input {
+  width: 100%;
+  min-width: 6rem;
+}
+table.rules td:first-child input {
+  min-width: 12rem;
+}
+@media (max-width: 640px) {
+  .admin-tabs {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .admin-tab {
+    white-space: nowrap;
+  }
+}
+.service-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.service-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+@media (max-width: 720px) {
+  .nav-link .label-long {
+    display: none;
+  }
+  .nav-link .label-short {
+    display: inline;
+  }
 }

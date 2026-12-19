@@ -16,7 +16,7 @@ export async function diskPanelProps(ctx: AppContext, canAdmin: boolean): Promis
   }
   if (canAdmin) {
     const { enabled } = ctx.backups;
-    const keepDays = ctx.config.backup.keepDays;
+    const keepDays = ctx.backups.keepDays;
     try {
       props.backups = { enabled, keepDays, files: enabled ? await ctx.backups.list() : [] };
     } catch (err) {

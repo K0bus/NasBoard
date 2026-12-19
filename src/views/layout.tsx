@@ -12,6 +12,8 @@ const ICONS = {
     'M12 3v2M12 19v2M5.6 5.6 7 7M17 17l1.4 1.4M3 12h2M19 12h2M5.6 18.4 7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8',
   dark: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5',
   auto: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 3v18M12 7h4M12 11h6M12 15h5',
+  admin:
+    'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1',
   users:
     'M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 20v-1a4 4 0 0 0-3-3.9M15.5 4.1a3.5 3.5 0 0 1 0 6.8',
 } as const;
@@ -44,11 +46,29 @@ function ThemeToggle() {
   );
 }
 
-function NavLink({ href, icon, label }: { href: string; icon: keyof typeof ICONS; label: string }) {
+function NavLink({
+  href,
+  icon,
+  label,
+  short,
+}: {
+  href: string;
+  icon: keyof typeof ICONS;
+  label: string;
+  /** Label of the phone tab bar, when `label` is too long for it. */
+  short?: string;
+}) {
   return (
-    <a href={href} class="nav-link">
+    <a href={href} class="nav-link" title={short ? label : undefined}>
       <Icon name={icon} />
-      <span>{label}</span>
+      {short ? (
+        <>
+          <span class="label-long">{label}</span>
+          <span class="label-short">{short}</span>
+        </>
+      ) : (
+        <span>{label}</span>
+      )}
     </a>
   );
 }
@@ -100,7 +120,7 @@ export function Layout({
                   {user.role === 'admin' ? (
                     <>
                       <NavLink href="/deletions" icon="deletions" label="Suppressions" />
-                      <NavLink href="/users" icon="users" label="Utilisateurs" />
+                      <NavLink href="/admin" icon="admin" label="Administration" short="Admin" />
                     </>
                   ) : (
                     ''

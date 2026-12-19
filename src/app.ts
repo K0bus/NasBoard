@@ -20,10 +20,18 @@ import { registerRoutes } from './routes/index.js';
 import { KumaCache } from './services/kuma-cache.js';
 import { createRegistry, type Registry } from './services/registry.js';
 import { StatusPoller } from './services/status-poller.js';
+import { loadMasterKey } from './settings/crypto.js';
+import { importLegacyEnv } from './settings/import-env.js';
+import { SettingsStore } from './settings/store.js';
 
 export interface AppDeps {
   config: Config;
   db: Db;
+  /**
+   * Environment for the master key (NASBOARD_SECRET_KEY) and the one-time import of the
+   * settings that used to be variables. Defaults to an empty environment (tests).
+   */
+  env?: NodeJS.ProcessEnv;
   /** Overrides the connectors built from config (tests). */
   registry?: Registry;
   /** Start background polling and scheduled scans (disabled in tests). */
@@ -35,6 +43,7 @@ export interface AppDeps {
 export interface AppContext {
   config: Config;
   db: Db;
+  settings: SettingsStore;
   registry: Registry;
   poller: StatusPoller;
   fileIndex: FileIndex;
@@ -81,60 +90,78 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     trustProxy: config.trustProxy,
   });
 
-  const registry = deps.registry ?? createRegistry(config);
-  const poller = new StatusPoller(
-    db,
-    registry.all.map((source) => ({
+  const env = deps.env ?? {};
+  const masterKey = loadMasterKey(env, config.dbPath);
+  if (masterKey.source === 'generated') app.log.info('secret key generated next to the database');
+  const settings = new SettingsStore(db, masterKey.key, app.log);
+  importLegacyEnv(settings, env, app.log);
+  const initial = settings.get();
+
+  // Tests may inject fixed connectors; otherwise the registry follows the connector settings.
+  const fixedRegistry = deps.registry !== undefined;
+  const registry = deps.registry ?? createRegistry(initial);
+  const schedule = () => {
+    const g = settings.get().general;
+    return registry.all.map((source) => ({
       source,
       intervalMs:
-        (source === registry.torrentClient ? config.torrentPollSeconds : config.statusPollSeconds) *
-        1000,
-    })),
-    app.log,
-  );
+        (source === registry.torrentClient ? g.torrentPollSeconds : g.statusPollSeconds) * 1000,
+    }));
+  };
+  const poller = new StatusPoller(db, schedule(), app.log);
   const fileIndex = new FileIndex(
     db,
     {
       dataRoot: config.dataRoot,
-      mediaDirs: config.scan.mediaDirs,
-      torrentDirs: config.scan.torrentDirs,
+      mediaDirs: initial.scan.mediaDirs,
+      torrentDirs: initial.scan.torrentDirs,
     },
     app.log,
   );
   const scanQueue = new ScanQueue(
     fileIndex,
-    { intervalMinutes: config.scan.intervalMinutes },
+    { intervalMinutes: initial.scan.intervalMinutes },
     app.log,
   );
   const keeps = new KeepStore(db);
-  const orphans = new OrphanService(db, registry, fileIndex, app.log, () => ({
-    keeps: keeps.list(),
-    keepTag: config.orphans.keepTag,
-    seedRules: config.orphans.seedRules,
-  }));
+  const orphans = new OrphanService(db, registry, fileIndex, app.log, () => {
+    const s = settings.get();
+    return {
+      keeps: keeps.list(),
+      keepTag: s.orphans.keepTag || undefined,
+      seedRules: s.seedRules,
+    };
+  });
   // The report follows the index: recompute after every successful scan (requests are merged).
   scanQueue.onScanFinished((r) => void orphans.request(`scan:${r.kind}`));
   const users = new UserStore(db);
-  const sessions = new SessionStore(db, users, config.session);
+  // Mutated in place when the settings change: the store reads it on every request.
+  const sessionOptions = { ...initial.session };
+  const sessions = new SessionStore(db, users, sessionOptions);
   const audit = new AuditLog(db);
   const remover = new FileRemover(
     fileIndex.dataRoot,
     [...fileIndex.rootsOf('media'), ...fileIndex.rootsOf('torrents')],
-    config.trashDays,
+    initial.retention.trashDays,
   );
   const deletions = new DeletionService(db, {
     index: fileIndex,
     scanQueue,
     orphans,
-    torrentClient: registry.torrentClient,
+    torrentClient: () => registry.torrentClient,
     remover,
     audit,
     log: app.log,
     dataSettleMs: deps.deletionSettleMs,
   });
+  const backupOptions = {
+    dir: config.backupDir,
+    keepDays: config.dbPath === ':memory:' ? 0 : initial.retention.backupKeepDays,
+  };
   const ctx: AppContext = {
     config,
     db,
+    settings,
     registry,
     poller,
     fileIndex,
@@ -145,15 +172,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     sessions,
     audit,
     apps: new AppStore(db),
-    kumaCache: new KumaCache(registry.kuma),
+    kumaCache: new KumaCache(() => registry.kuma),
     remover,
     deletions,
-    backups: new DbBackup(db, config.backup, app.log),
+    backups: new DbBackup(db, backupOptions, app.log),
   };
   app.decorate('nasboard', ctx);
 
   await app.register(formbody);
-  await registerAuth(app, { users, sessions, audit, ttlDays: config.session.ttlDays });
+  await registerAuth(app, { users, sessions, audit });
   await app.register(fastifyStatic, {
     root: join(import.meta.dirname, '..', 'public'),
     prefix: '/static/',
@@ -166,7 +193,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   purge.unref();
 
   const purgeTrash = async () => {
-    if (config.trashDays === 0 || !(await remover.writable())) return;
+    if (remover.trashDays === 0 || !(await remover.writable())) return;
     try {
       const purged = await remover.purgeExpired();
       if (purged.length > 0) {
@@ -193,12 +220,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       void purgeTrash();
       trashTimer = setInterval(() => void purgeTrash(), 6 * 3_600_000);
       trashTimer.unref();
-      if (ctx.backups.enabled) {
-        void backupIfDue();
-        // Checked hourly: a backup is taken once the latest one is a day old.
-        backupTimer = setInterval(() => void backupIfDue(), 3_600_000);
-        backupTimer.unref();
-      }
+      // Checked hourly (also when disabled: it may be enabled later from /admin).
+      void backupIfDue();
+      backupTimer = setInterval(() => void backupIfDue(), 3_600_000);
+      backupTimer.unref();
       poller.start();
       scanQueue.start();
       // Without a startup scan, compute once from the existing index.
@@ -218,6 +243,36 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await orphans.idle();
     await ctx.backups.idle(); // a backup reads the database until it is done
     db.close();
+  });
+  settings.onChange((kind) => {
+    const s = settings.get();
+    switch (kind) {
+      case 'connectors':
+      case 'general':
+        if (!fixedRegistry) {
+          Object.assign(registry, createRegistry(s));
+          app.log.info('connectors rebuilt from the settings');
+        }
+        poller.reschedule(schedule());
+        void orphans.request('settings');
+        break;
+      case 'scan': {
+        const moved = fileIndex.setDirs(s.scan.mediaDirs, s.scan.torrentDirs);
+        remover.setAllowedRoots([...fileIndex.rootsOf('media'), ...fileIndex.rootsOf('torrents')]);
+        scanQueue.setIntervalMinutes(s.scan.intervalMinutes);
+        // The areas changed: reclassify every file (a full scan rewrites the area column).
+        if (moved) void scanQueue.requestFull('settings');
+        break;
+      }
+      case 'session':
+        Object.assign(sessionOptions, s.session);
+        break;
+      case 'retention':
+        remover.trashDays = s.retention.trashDays;
+        if (config.dbPath !== ':memory:') backupOptions.keepDays = s.retention.backupKeepDays;
+        break;
+      // orphans, seedRules and webhook are read on every access.
+    }
   });
   return app;
 }

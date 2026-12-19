@@ -16,20 +16,30 @@ export class KumaCache {
   private snapshot: MonitorSnapshot = { monitors: [] };
   private inflight: Promise<MonitorSnapshot> | undefined;
 
+  private lastClient: UptimeKumaClient | undefined;
+
   constructor(
-    private readonly client: UptimeKumaClient | undefined,
+    /** Read on every access: the connector can change from /admin. */
+    private readonly clientOf: () => UptimeKumaClient | undefined,
     private readonly ttlMs = 30_000,
   ) {}
 
   get configured(): boolean {
-    return this.client !== undefined;
+    return this.clientOf() !== undefined;
   }
 
   async get(now = Date.now()): Promise<MonitorSnapshot> {
-    if (!this.client) return this.snapshot;
+    const client = this.clientOf();
+    if (client !== this.lastClient) {
+      // Another Kuma (or none): never serve the previous one's monitors.
+      this.lastClient = client;
+      this.snapshot = { monitors: [] };
+      this.inflight = undefined;
+    }
+    if (!client) return this.snapshot;
     const fresh = this.snapshot.fetchedAt && now - Date.parse(this.snapshot.fetchedAt) < this.ttlMs;
     if (fresh) return this.snapshot;
-    this.inflight ??= this.refresh(this.client).finally(() => {
+    this.inflight ??= this.refresh(client).finally(() => {
       this.inflight = undefined;
     });
     return this.inflight;

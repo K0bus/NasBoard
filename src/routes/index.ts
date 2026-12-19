@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppContext } from '../app.js';
+import { registerAdminRoutes } from './admin.js';
 import { registerIndexApi } from './api/index-api.js';
 import { registerOrphansApi } from './api/orphans-api.js';
 import { registerStatusApi } from './api/status.js';
@@ -22,4 +23,5 @@ export function registerRoutes(app: FastifyInstance, ctx: AppContext): void {
   registerDashboardRoutes(app, ctx);
   registerOrphanRoutes(app, ctx);
   registerDeletionRoutes(app, ctx);
+  registerAdminRoutes(app, ctx);
 }

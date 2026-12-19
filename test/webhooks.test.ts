@@ -91,7 +91,8 @@ describe('POST /webhooks/:service', () => {
   async function makeApp(env: Record<string, string>, torrentClient?: TorrentClient) {
     root = await mkdtemp(join(tmpdir(), 'nasboard-hook-'));
     const app = await buildApp({
-      config: loadConfig({ LOG_LEVEL: 'warn', DATA_ROOT: root, ...env }),
+      config: loadConfig({ LOG_LEVEL: 'warn', DATA_ROOT: root }),
+      env,
       db: openDb(':memory:'),
       registry: { mediaManagers: [], all: [], torrentClient, mapPath: identity },
       startPolling: false,

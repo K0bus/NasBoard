@@ -1,13 +1,18 @@
 /**
- * Read-only smoke test against the real services configured in .env.
+ * Read-only smoke test against the real services configured in .env (legacy variables).
+ * Settings are imported into a throwaway in-memory database, never into the real one.
  * Calls every connector once and prints a summary; never modifies anything, never prints secrets.
  */
-import { loadConfig } from '../src/config.js';
+import { randomBytes } from 'node:crypto';
 import type { StatusSource } from '../src/connectors/types.js';
+import { openDb } from '../src/db/index.js';
 import { createRegistry } from '../src/services/registry.js';
+import { importLegacyEnv } from '../src/settings/import-env.js';
+import { SettingsStore } from '../src/settings/store.js';
 
-const config = loadConfig();
-const registry = createRegistry(config);
+const settings = new SettingsStore(openDb(':memory:'), randomBytes(32));
+importLegacyEnv(settings, process.env, { info: () => {}, warn: () => {} });
+const registry = createRegistry(settings.get());
 let failures = 0;
 
 async function step(label: string, fn: () => Promise<string>): Promise<void> {

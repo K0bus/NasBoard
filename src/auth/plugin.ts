@@ -20,7 +20,6 @@ export interface AuthDeps {
   users: UserStore;
   sessions: SessionStore;
   audit: AuditLog;
-  ttlDays: number;
 }
 
 const pathOf = (url: string) => url.split('?')[0] ?? url;

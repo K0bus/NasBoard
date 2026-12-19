@@ -99,7 +99,8 @@ async function main(argv: string[]): Promise<number> {
         const user = name ? users.credentials(name)?.user : undefined;
         if (!user) throw new AccountError('Utilisateur introuvable.');
         await users.setPassword(user.id, await askNewPassword());
-        new SessionStore(db, users, config.session).destroyForUser(user.id);
+        // Lifetimes do not matter to close sessions.
+        new SessionStore(db, users, { ttlDays: 1, idleDays: 1 }).destroyForUser(user.id);
         audit.record('user.password', { username: 'cli', detail: user.username });
         console.log(`Mot de passe de « ${user.username} » changé ; ses sessions sont fermées.`);
         return 0;

@@ -13,14 +13,16 @@ cross-seed compris), avec suppression manuelle, prévisualisée et journalisée.
 
 ```bash
 curl -O https://raw.githubusercontent.com/K0bus/NasBoard/main/compose.yaml
-# adapter chemins, utilisateur et URL des services, puis :
+# adapter chemins et utilisateur, puis :
 docker compose up -d
 docker exec -it nasboard node dist/cli.js user:create admin
+# enfin, dans l'interface : Administration › Connecteurs (adresses et clés des services)
 ```
 
 - [Guide d'installation](docs/INSTALLATION.md) : arborescence et hardlinks, Unraid, Synology,
   TrueNAS, reverse proxy, webhooks, mises à jour.
-- [Configuration](docs/CONFIGURATION.md) : toutes les variables d'environnement.
+- [Configuration](docs/CONFIGURATION.md) : variables de démarrage et page Administration
+  (connecteurs, dossiers, règles, secrets chiffrés).
 - [Clients torrent](docs/CLIENTS-TORRENT.md) : qBittorrent, fonctionnement sans client, écrire un
   adaptateur.
 
@@ -66,7 +68,8 @@ shfs dépasse 2^53).
 
 Dans *Settings > Connect > + > Webhook* : déclencheurs *On File Import*, *On File Upgrade*,
 *On Rename*, *On Movie/Series Delete*, *On Movie/Episode File Delete* ; méthode `POST` ;
-URL `http://nasboard:3000/webhooks/radarr?token=<WEBHOOK_TOKEN>` (ou `/sonarr`).
+URL `http://nasboard:3000/webhooks/radarr?token=<jeton>` (ou `/sonarr`) ; le jeton se génère
+dans *Administration › Général*.
 
 ## Orphelins
 
@@ -121,8 +124,8 @@ torrents orphelins, des fichiers médias orphelins ou des dossiers de fichiers s
    parent en lien symbolique sont refusés.
 4. **Exécution** : les torrents sont retirés par qBittorrent (qui supprime lui-même ses
    données, définitivement) ; les fichiers sont déplacés dans `DATA_ROOT/.nasboard-trash`,
-   restaurables depuis la page **Suppressions** et purgés après `TRASH_DAYS` jours (7 par
-   défaut, `0` = suppression immédiate). Les dossiers vidés sont retirés.
+   restaurables depuis la page **Suppressions** et purgés après 7 jours par défaut
+   (réglable dans l'administration, `0` = suppression immédiate). Les dossiers vidés sont retirés.
 5. **Journal** : qui, quand, chaque élément et son résultat (page **Suppressions**).
 
 Supprimer des torrents ne demande aucun droit d'écriture à NasBoard. Supprimer des fichiers
@@ -133,7 +136,7 @@ demande de monter `/data` en lecture-écriture ; tant qu'il est en `:ro`, ces ca
 Comptes locaux, éventuellement derrière un proxy authentifiant (Authentik, Authelia…) :
 
 - **Administrateur** : lance scans et calculs, gère les apps, les comptes (page
-  *Utilisateurs*) et les suppressions.
+  *Administration*) et les suppressions.
 - **Lecteur** : consulte tout, ne déclenche rien.
 
 Créer le premier administrateur (le mot de passe est demandé sans écho) :
@@ -148,8 +151,9 @@ Autres commandes : `user:list`, `user:password <nom>` (mot de passe oublié),
 Sécurité :
 - mots de passe en argon2id (natif Node, sans module compilé), 10 caractères minimum ;
 - sessions en base, dont seul le SHA-256 du jeton est stocké ; cookie `HttpOnly`, `SameSite=Lax`,
-  `Secure` derrière HTTPS ; 30 jours maximum, 7 jours d'inactivité
-  (`SESSION_TTL_DAYS`, `SESSION_IDLE_DAYS`) ;
+  `Secure` derrière HTTPS ; 30 jours maximum, 7 jours d'inactivité (réglables) ;
+- clés API et mots de passe des services chiffrés en base (AES-256-GCM, clé hors de la base),
+  jamais renvoyés au navigateur ;
 - toute requête qui modifie quelque chose doit venir du site lui-même (en-tête `Origin`) ;
 - après 5 échecs de connexion par adresse ou par compte, délai croissant (jusqu'à 15 min) ;
 - journal des connexions et des changements de comptes, visible par les administrateurs ;

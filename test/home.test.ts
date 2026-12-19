@@ -135,7 +135,7 @@ describe('KumaCache', () => {
         return { title: 'Status', monitors: [monitor(1, 'A', 'up')] };
       },
     } as unknown as UptimeKumaClient;
-    const cache = new KumaCache(client, 1000);
+    const cache = new KumaCache(() => client, 1000);
     const [x, y] = await Promise.all([cache.get(), cache.get()]);
     expect(calls).toBe(1);
     expect(x).toBe(y);
@@ -196,13 +196,13 @@ describe('home page', () => {
   it('lets an admin build the catalogue and shows Kuma status to everyone', async () => {
     const created = await as(adminCookie, {
       method: 'POST',
-      url: '/apps',
+      url: '/admin/apps',
       ...form({ name: 'Jellyfin', url: 'https://jellyfin.example', category: 'Média', icon: '🎬' }),
     });
-    expect(created.headers.location).toBe('/apps?ok=created');
+    expect(created.headers.location).toBe('/admin/apps?ok=created');
     await as(adminCookie, {
       method: 'POST',
-      url: '/apps',
+      url: '/admin/apps',
       ...form({ name: 'Films', monitor: 'Radarr', category: 'Média', adminOnly: '1' }),
     });
 
@@ -220,16 +220,17 @@ describe('home page', () => {
     expect(viewerHome).not.toContain('Films'); // admin-only app
     expect(viewerHome).not.toContain('Radarr'); // ...nor its monitor
     expect(viewerHome).toContain('2/2 services en ligne'); // the hidden Radarr outage is not counted
-    expect((await as(viewerCookie, { url: '/apps' })).statusCode).toBe(403);
+    expect((await as(viewerCookie, { url: '/admin/apps' })).statusCode).toBe(403);
     expect(
-      (await as(viewerCookie, { method: 'POST', url: '/apps', ...form({ name: 'X' }) })).statusCode,
+      (await as(viewerCookie, { method: 'POST', url: '/admin/apps', ...form({ name: 'X' }) }))
+        .statusCode,
     ).toBe(403);
   });
 
   it('refuses javascript: links and re-renders the form with the error', async () => {
     const res = await as(adminCookie, {
       method: 'POST',
-      url: '/apps',
+      url: '/admin/apps',
       ...form({ name: 'Evil', url: 'javascript:alert(1)' }),
     });
     expect(res.statusCode).toBe(400);
@@ -238,22 +239,22 @@ describe('home page', () => {
   });
 
   it('creates apps from unlinked Kuma monitors, imports, exports, edits and deletes', async () => {
-    const fromKuma = await as(adminCookie, { method: 'POST', url: '/apps/import-kuma' });
-    expect(fromKuma.headers.location).toBe('/apps?ok=imported&added=3&skipped=0');
+    const fromKuma = await as(adminCookie, { method: 'POST', url: '/admin/apps/import-kuma' });
+    expect(fromKuma.headers.location).toBe('/admin/apps?ok=imported&added=3&skipped=0');
     const prowlarr = server.nasboard.apps.list().find((a) => a.name === '<i>Prowlarr');
     expect(prowlarr?.category).toBe('Internal'); // emoji stripped from the Kuma group
 
     const imported = await as(adminCookie, {
       method: 'POST',
-      url: '/apps/import',
+      url: '/admin/apps/import',
       ...form({ json: '[{"name":"jellyfin"},{"name":"Immich","url":"https://photos.example"}]' }),
     });
-    expect(imported.headers.location).toBe('/apps?ok=imported&added=1&skipped=1');
+    expect(imported.headers.location).toBe('/admin/apps?ok=imported&added=1&skipped=1');
 
     const id = prowlarr?.id as number;
     await as(adminCookie, {
       method: 'POST',
-      url: `/apps/${id}`,
+      url: `/admin/apps/${id}`,
       ...form({
         name: 'Prowlarr',
         url: 'https://arr.example/prowlarr',
@@ -266,17 +267,36 @@ describe('home page', () => {
       monitor: '<i>Prowlarr',
     });
 
-    const exported = await as(adminCookie, { url: '/apps/export.json' });
+    const exported = await as(adminCookie, { url: '/admin/apps/export.json' });
     expect(exported.json()).toHaveLength(4);
 
     await as(adminCookie, {
       method: 'POST',
-      url: `/apps/${id}/delete`,
+      url: `/admin/apps/${id}/delete`,
       ...form({ confirm: 'yes' }),
     });
     expect(server.nasboard.apps.get(id)).toBeUndefined();
-    const page = (await as(adminCookie, { url: '/apps' })).body;
+    const page = (await as(adminCookie, { url: '/admin/apps' })).body;
     expect(page).toContain('&lt;i>Prowlarr'); // unlinked again, escaped in the Kuma list
     expect(server.nasboard.audit.recent().map((a) => a.action)).toContain('app.delete');
+  });
+});
+
+describe('service icons', () => {
+  it('matches bundled icons by name, and accepts them in the icon field', async () => {
+    const { iconForName, resolveIcon } = await import('../src/apps/icons.js');
+    expect(iconForName('Uptime Kuma')).toBe('uptime-kuma');
+    expect(iconForName('qui (qBittorrent)')).toBe('qui');
+    expect(iconForName('Pi-hole')).toBe('pi-hole');
+    expect(iconForName('Kboard')).toBeUndefined();
+    expect(resolveIcon({ name: 'Jellyfin', icon: '🎬' }).src).toMatch(
+      /^\/static\/icons\/jellyfin\.svg\?v=/,
+    );
+    expect(resolveIcon({ name: 'Kboard', icon: 'sonarr' }).src).toMatch(/sonarr\.svg/);
+    expect(resolveIcon({ name: 'Kboard', icon: '📋' })).toEqual({ text: '📋' });
+    expect(parseAppInput({ name: 'X', icon: 'nginx-proxy-manager' }).icon).toBe(
+      'nginx-proxy-manager',
+    );
+    expect(() => parseAppInput({ name: 'X', icon: 'not-a-bundled-icon' })).toThrow(AppError);
   });
 });

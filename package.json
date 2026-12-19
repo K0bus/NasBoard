@@ -1,6 +1,6 @@
 {
   "name": "nasboard",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Homelab dashboard: *arr, qBittorrent, Jellyfin, Seerr, Uptime Kuma, orphan detection",
   "license": "UNLICENSED",

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { ConfigError, loadConfig } from '../src/config.js';
 import type { FileEntry } from '../src/index/file-index.js';
 import { csvField, toCsv } from '../src/lib/csv.js';
 import {
@@ -10,6 +9,8 @@ import {
   type TorrentVerdict,
 } from '../src/orphans/compute.js';
 import { applyPolicies, parseSeedRules, ruleFor, seedRuleMet } from '../src/orphans/policy.js';
+import { readLegacyEnv } from '../src/settings/import-env.js';
+import { SettingsError } from '../src/settings/schema.js';
 
 const DAY = 86_400;
 
@@ -71,9 +72,10 @@ describe('seed rules', () => {
     for (const bad of ['c411', 'c411:', 'c411:ratio', 'c411:speed=3', ':days=1', 'x:days=-1']) {
       expect(() => parseSeedRules(bad), bad).toThrow();
     }
-    expect(() => loadConfig({ SEED_RULES: 'c411:ratio' })).toThrow(ConfigError);
-    expect(loadConfig({}).orphans).toEqual({ keepTag: 'keep', seedRules: [] });
-    expect(loadConfig({ KEEP_TAG: '' }).orphans.keepTag).toBeUndefined();
+    expect(() => readLegacyEnv({ SEED_RULES: 'c411:ratio' })).toThrow(SettingsError);
+    expect(readLegacyEnv({ SEED_RULES: 'c411:days=3' }).seedRules).toEqual([
+      { match: 'c411', days: 3 },
+    ]);
   });
 
   it('matches a host, a parent domain or a label, before the "*" rule', () => {

@@ -1,4 +1,3 @@
-import type { Config } from '../config.js';
 import { JellyfinClient } from '../connectors/jellyfin.js';
 import { QbittorrentClient } from '../connectors/qbittorrent.js';
 import { RadarrClient } from '../connectors/radarr.js';
@@ -7,6 +6,7 @@ import { SonarrClient } from '../connectors/sonarr.js';
 import type { MediaManager, StatusSource, TorrentClient } from '../connectors/types.js';
 import { UptimeKumaClient } from '../connectors/uptime-kuma.js';
 import { createPathMapper } from '../lib/paths.js';
+import { endpoints, type Settings } from '../settings/schema.js';
 
 /** Connectors built from the configuration. A service without a URL is simply absent. */
 export interface Registry {
@@ -17,13 +17,14 @@ export interface Registry {
   kuma?: UptimeKumaClient;
   /** Every connector, in dashboard order. */
   all: StatusSource[];
-  /** Translates paths reported by services into local paths (PATH_MAPPINGS). */
+  /** Translates paths reported by services into local paths (path mappings setting). */
   mapPath: (remote: string) => string;
 }
 
-export function createRegistry(config: Config): Registry {
-  const timeoutMs = config.httpTimeoutMs;
-  const mapPath = createPathMapper(config.pathMappings);
+export function createRegistry(settings: Pick<Settings, 'general' | 'connectors'>): Registry {
+  const timeoutMs = settings.general.httpTimeoutMs;
+  const mapPath = createPathMapper(settings.general.pathMappings);
+  const config = endpoints(settings);
 
   const mediaManagers: MediaManager[] = [];
   if (config.radarr)

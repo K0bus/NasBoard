@@ -356,7 +356,7 @@ describe('OrphanService', () => {
       })),
     );
     const run = await service([wrong, sonarrOk()], client()).request('test');
-    expect(run?.error).toContain('PATH_MAPPINGS');
+    expect(run?.error).toContain('correspondances de chemins');
   });
 
   it('refuses before the first successful full scan', async () => {

@@ -1,7 +1,8 @@
+import { BUNDLED_ICONS } from '../apps/icons.js';
 import type { App } from '../apps/store.js';
 import type { User } from '../auth/users.js';
 import type { KumaMonitor } from '../connectors/uptime-kuma.js';
-import { Layout } from './layout.js';
+import { AdminLayout } from './admin-layout.js';
 
 function AppFields({ app, monitors }: { app?: App; monitors: KumaMonitor[] }) {
   return (
@@ -26,8 +27,8 @@ function AppFields({ app, monitors }: { app?: App; monitors: KumaMonitor[] }) {
       </label>
       <div class="field-row">
         <label>
-          Icône (emoji ou lettres)
-          <input name="icon" maxlength="8" value={app?.icon ?? ''} />
+          Icône (emoji, lettres ou icône de service)
+          <input name="icon" maxlength="40" list="service-icons" value={app?.icon ?? ''} />
         </label>
         <label>
           Catégorie
@@ -70,27 +71,27 @@ export function AppsAdminPage(props: {
 }) {
   const categories = [...new Set(props.apps.map((a) => a.category).filter(Boolean))];
   return (
-    <Layout title="Apps — NasBoard" user={props.user}>
-      <div class="page-head">
-        <h1>Gérer les apps</h1>
+    <AdminLayout
+      user={props.user}
+      tab="apps"
+      title="Applications"
+      error={props.error}
+      ok={props.ok}
+      actions={
         <a class="button" href="/">
           Voir l'accueil
         </a>
-      </div>
-      {props.error ? (
-        <p class="notice error" role="alert" safe>
-          {props.error}
-        </p>
-      ) : (
-        ''
-      )}
-      {props.ok ? (
-        <p class="notice ok" role="status" safe>
-          {props.ok}
-        </p>
-      ) : (
-        ''
-      )}
+      }
+    >
+      <datalist id="service-icons">
+        {[...BUNDLED_ICONS].sort().map((slug) => (
+          <option value={slug} />
+        ))}
+      </datalist>
+      <p class="muted">
+        Une icône de service s'affiche d'office quand le nom de l'app la désigne (« Uptime Kuma », «
+        qui (qBittorrent) »…) ; le champ Icône permet d'en choisir une autre.
+      </p>
       <datalist id="categories">
         {categories.map((c) => (
           <option value={c} />
@@ -118,7 +119,7 @@ export function AppsAdminPage(props: {
                 return (
                   <tr>
                     <td class="nowrap">
-                      <form method="post" action={`/apps/${a.id}/move`} class="inline">
+                      <form method="post" action={`/admin/apps/${a.id}/move`} class="inline">
                         <button
                           type="submit"
                           name="dir"
@@ -161,14 +162,14 @@ export function AppsAdminPage(props: {
                       <div class="actions">
                         <details>
                           <summary>Modifier</summary>
-                          <form method="post" action={`/apps/${a.id}`} class="form">
+                          <form method="post" action={`/admin/apps/${a.id}`} class="form">
                             <AppFields app={a} monitors={props.monitors} />
                             <button type="submit" class="button primary">
                               Enregistrer
                             </button>
                           </form>
                         </details>
-                        <form method="post" action={`/apps/${a.id}/delete`} class="inline">
+                        <form method="post" action={`/admin/apps/${a.id}/delete`} class="inline">
                           <label class="confirm">
                             <input type="checkbox" name="confirm" value="yes" required /> confirmer
                           </label>
@@ -189,7 +190,7 @@ export function AppsAdminPage(props: {
       )}
 
       <div class="columns stack">
-        <form class="card form" method="post" action="/apps">
+        <form class="card form" method="post" action="/admin/apps">
           <h2>Nouvelle app</h2>
           <AppFields monitors={props.monitors} />
           <button type="submit" class="button primary">
@@ -199,7 +200,7 @@ export function AppsAdminPage(props: {
 
         <div class="form">
           {props.unlinked.length > 0 ? (
-            <form class="card form" method="post" action="/apps/import-kuma">
+            <form class="card form" method="post" action="/admin/apps/import-kuma">
               <h2>Depuis Uptime Kuma</h2>
               <p class="muted" safe>
                 {props.unlinked.length} moniteur(s) sans app :{' '}
@@ -213,7 +214,7 @@ export function AppsAdminPage(props: {
           ) : (
             ''
           )}
-          <form class="card form" method="post" action="/apps/import">
+          <form class="card form" method="post" action="/admin/apps/import">
             <h2>Importer</h2>
             <p class="muted">
               Liste JSON au format de l'export ci-dessous, ou le réglage <code>applications</code>{' '}
@@ -228,10 +229,10 @@ export function AppsAdminPage(props: {
             <button type="submit" class="button">
               Importer
             </button>
-            <a href="/apps/export.json">Exporter la liste actuelle (JSON)</a>
+            <a href="/admin/apps/export.json">Exporter la liste actuelle (JSON)</a>
           </form>
         </div>
       </div>
-    </Layout>
+    </AdminLayout>
   );
 }

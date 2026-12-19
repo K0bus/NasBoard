@@ -430,7 +430,7 @@ describe('FileRemover', () => {
     expect(await exists(p('elsewhere/x.mkv'))).toBe(true);
   });
 
-  it('unlinks at once with TRASH_DAYS=0 and purges expired batches', async () => {
+  it('unlinks at once with a 0-day trash and purges expired batches', async () => {
     const now = new FileRemover(root, [p('media')], 0);
     const echo = p('media/movies/Echo (1999)/Echo.mkv');
     expect(await now.remove(echo, await expected(echo), 'x')).toBe('unlink');

@@ -91,8 +91,8 @@ function sameFile(a: FileEntry, b: FileEntry): boolean {
  */
 export class FileIndex {
   readonly dataRoot: string;
-  private readonly mediaRoots: string[];
-  private readonly torrentRoots: string[];
+  private mediaRoots: string[];
+  private torrentRoots: string[];
   private readonly concurrency: number;
 
   constructor(
@@ -104,6 +104,18 @@ export class FileIndex {
     this.mediaRoots = opts.mediaDirs.map((d) => join(this.dataRoot, d));
     this.torrentRoots = opts.torrentDirs.map((d) => join(this.dataRoot, d));
     this.concurrency = opts.statConcurrency ?? 16;
+  }
+
+  /** Changes the media/torrent directories; true when they differ (a full scan reclassifies). */
+  setDirs(mediaDirs: string[], torrentDirs: string[]): boolean {
+    const media = mediaDirs.map((d) => join(this.dataRoot, d));
+    const torrents = torrentDirs.map((d) => join(this.dataRoot, d));
+    const same =
+      JSON.stringify(media) === JSON.stringify(this.mediaRoots) &&
+      JSON.stringify(torrents) === JSON.stringify(this.torrentRoots);
+    this.mediaRoots = media;
+    this.torrentRoots = torrents;
+    return !same;
   }
 
   areaOf(path: string): Area {
@@ -414,7 +426,7 @@ export class FileIndex {
       .map(rowToEntry);
   }
 
-  /** Absolute roots of an area, as configured (MEDIA_DIRS / TORRENT_DIRS). */
+  /** Absolute roots of an area, as configured (scan settings). */
   rootsOf(area: 'media' | 'torrents'): string[] {
     return area === 'media' ? [...this.mediaRoots] : [...this.torrentRoots];
   }

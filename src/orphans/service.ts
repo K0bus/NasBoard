@@ -209,7 +209,7 @@ export class OrphanService {
     const missing = report.sources.referencedMissing;
     if (referenced.length > 0 && missing / referenced.length > MAX_MISSING_RATIO) {
       throw new Error(
-        `${missing} des ${referenced.length} fichiers des *arr sont absents de l'index (correspondance de chemins PATH_MAPPINGS ?)`,
+        `${missing} des ${referenced.length} fichiers des *arr sont absents de l'index (correspondances de chemins, Administration › Général ?)`,
       );
     }
     return report;

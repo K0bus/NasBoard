@@ -89,15 +89,17 @@ export function registerHomeRoutes(app: FastifyInstance, ctx: AppContext): void 
   async function change(req: FastifyRequest, reply: FastifyReply, fn: () => string | undefined) {
     try {
       const ok = fn();
-      return reply.redirect(`/apps${ok ? `?ok=${encodeURIComponent(ok)}` : ''}`, 303);
+      return reply.redirect(`/admin/apps${ok ? `?ok=${encodeURIComponent(ok)}` : ''}`, 303);
     } catch (err) {
       if (err instanceof AppError) return adminPage(req, reply, 400, { error: err.message });
       throw err;
     }
   }
 
+  app.get('/apps', guarded, async (_req, reply) => reply.redirect('/admin/apps', 301));
+
   app.get<{ Querystring: { ok?: string; added?: string; skipped?: string } }>(
-    '/apps',
+    '/admin/apps',
     guarded,
     async (req, reply) => {
       const q = req.query;
@@ -109,13 +111,13 @@ export function registerHomeRoutes(app: FastifyInstance, ctx: AppContext): void 
     },
   );
 
-  app.get('/apps/export.json', guarded, async (_req, reply) =>
+  app.get('/admin/apps/export.json', guarded, async (_req, reply) =>
     reply
       .header('Content-Disposition', 'attachment; filename="nasboard-apps.json"')
       .send(ctx.apps.exportAll()),
   );
 
-  app.post<{ Body: Form }>('/apps', guarded, async (req, reply) =>
+  app.post<{ Body: Form }>('/admin/apps', guarded, async (req, reply) =>
     change(req, reply, () => {
       const created = ctx.apps.create(formToInput(req.body));
       audit(req, 'app.create', created.name);
@@ -123,29 +125,29 @@ export function registerHomeRoutes(app: FastifyInstance, ctx: AppContext): void 
     }),
   );
 
-  app.post<{ Body: Form }>('/apps/import', guarded, async (req, reply) => {
+  app.post<{ Body: Form }>('/admin/apps/import', guarded, async (req, reply) => {
     try {
       const inputs = parseImport(req.body?.json ?? '');
       const { added, skipped } = ctx.apps.importMany(inputs);
       audit(req, 'app.import', `${added} ajoutée(s)`);
-      return reply.redirect(`/apps?ok=imported&added=${added}&skipped=${skipped}`, 303);
+      return reply.redirect(`/admin/apps?ok=imported&added=${added}&skipped=${skipped}`, 303);
     } catch (err) {
       if (err instanceof AppError) return adminPage(req, reply, 400, { error: err.message });
       throw err;
     }
   });
 
-  app.post('/apps/import-kuma', guarded, async (req, reply) => {
+  app.post('/admin/apps/import-kuma', guarded, async (req, reply) => {
     const { monitors } = await ctx.kumaCache.get();
     const { unlinked } = buildHome(ctx.apps.list(), monitors, true);
     const { added, skipped } = ctx.apps.importMany(
       unlinked.map((m) => parseAppInput({ name: m.name, category: cleanGroup(m.group) })),
     );
     audit(req, 'app.import', `${added} depuis Kuma`);
-    return reply.redirect(`/apps?ok=imported&added=${added}&skipped=${skipped}`, 303);
+    return reply.redirect(`/admin/apps?ok=imported&added=${added}&skipped=${skipped}`, 303);
   });
 
-  app.post<{ Params: { id: string }; Body: Form }>('/apps/:id', guarded, async (req, reply) =>
+  app.post<{ Params: { id: string }; Body: Form }>('/admin/apps/:id', guarded, async (req, reply) =>
     change(req, reply, () => {
       const id = Number(req.params.id);
       ctx.apps.update(id, formToInput(req.body));
@@ -154,15 +156,18 @@ export function registerHomeRoutes(app: FastifyInstance, ctx: AppContext): void 
     }),
   );
 
-  app.post<{ Params: { id: string }; Body: Form }>('/apps/:id/move', guarded, async (req, reply) =>
-    change(req, reply, () => {
-      ctx.apps.move(Number(req.params.id), req.body?.dir === 'up' ? -1 : 1);
-      return undefined;
-    }),
+  app.post<{ Params: { id: string }; Body: Form }>(
+    '/admin/apps/:id/move',
+    guarded,
+    async (req, reply) =>
+      change(req, reply, () => {
+        ctx.apps.move(Number(req.params.id), req.body?.dir === 'up' ? -1 : 1);
+        return undefined;
+      }),
   );
 
   app.post<{ Params: { id: string }; Body: Form }>(
-    '/apps/:id/delete',
+    '/admin/apps/:id/delete',
     guarded,
     async (req, reply) =>
       change(req, reply, () => {

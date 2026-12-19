@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.0.0 — 2026-12-19
+
+Toute la configuration passe dans l'interface.
+
+- **Administration** (menu réservé aux admins), avec des onglets :
+  - **Général** : index des fichiers, services, sessions, conservation, webhooks ;
+  - **Connecteurs** : une carte par service, avec un bouton « Tester » ;
+  - **Orphelins** : tag « garder » et règles de seed par tracker, éditables et ordonnables ;
+  - **Utilisateurs** et **Applications**, déplacés depuis `/users` et `/apps`, qui redirigent ;
+  - **Journal** : paginé, avec un filtre par action.
+- Les changements s'appliquent immédiatement, sans redémarrage : connecteurs, polling,
+  planification et dossiers du scan, sessions, corbeille, sauvegardes, règles. Ils sont notés au
+  journal sans valeur secrète.
+- **Secrets chiffrés** en base (AES-256-GCM) : la clé maître est dans `/config/secret.key`,
+  créée au premier démarrage, ou dans `NASBOARD_SECRET_KEY`. Les secrets ne sont jamais
+  renvoyés au navigateur. Le jeton des webhooks se génère dans le navigateur.
+- **Icônes de services** ([Dashboard Icons](https://dashboardicons.com), Apache-2.0, servies par
+  NasBoard) sur les cartes Services, les connecteurs et les tuiles d'apps. Une tuile prend
+  l'icône qui correspond à son nom ; le champ Icône accepte aussi le nom d'une icône.
+- **Migration** : au premier démarrage, les anciennes variables (`*_URL`, `*_API_KEY`,
+  `QBITTORRENT_*`, `KUMA_*`, `PATH_MAPPINGS`, `SCAN_INTERVAL_MINUTES`, `MEDIA_DIRS`,
+  `TORRENT_DIRS`, `WEBHOOK_TOKEN`, `SESSION_*`, `TRASH_DAYS`, `BACKUP_KEEP_DAYS`, `KEEP_TAG`,
+  `SEED_RULES`, `HTTP_TIMEOUT_MS`, `*_POLL_SECONDS`) sont importées une fois. Elles sont
+  ensuite **ignorées** : le démarrage les liste par leur nom, pour qu'on les retire du `.env`.
+  Restent en variables : `PORT`, `HOST`, `TRUST_PROXY`, `LOG_LEVEL`, `DB_PATH`, `DATA_ROOT`,
+  `BACKUP_DIR`, `NASBOARD_SECRET_KEY`.
+
 ## 1.4.0 — 2026-12-19
 
 Orphelins plus fiables.

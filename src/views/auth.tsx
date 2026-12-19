@@ -1,7 +1,7 @@
-import type { AuditEntry } from '../auth/audit.js';
 import { PASSWORD_MIN } from '../auth/password.js';
 import type { User } from '../auth/users.js';
 import { formatRelative } from '../lib/format.js';
+import { AdminLayout } from './admin-layout.js';
 import { Layout } from './layout.js';
 
 function Notice({ error, ok }: { error?: string; ok?: string }) {
@@ -121,7 +121,7 @@ export function AccountPage(props: { user: User; error?: string; ok?: string }) 
 
 const ROLE_LABEL = { admin: 'Administrateur', viewer: 'Lecteur' } as const;
 
-const ACTION_LABEL: Record<string, string> = {
+export const ACTION_LABEL: Record<string, string> = {
   login: 'connexion',
   'login.failed': 'échec de connexion',
   logout: 'déconnexion',
@@ -139,19 +139,26 @@ const ACTION_LABEL: Record<string, string> = {
   'app.update': 'app modifiée',
   'app.delete': 'app supprimée',
   'app.import': 'apps importées',
+  'orphan.keep': 'orphelin gardé',
+  'orphan.unkeep': 'orphelin plus gardé',
+  'settings.update': 'réglages modifiés',
+  'connector.update': 'connecteur modifié',
+  'webhook.update': 'jeton webhook modifié',
+  'seedrule.create': 'règle de seed ajoutée',
+  'seedrule.update': 'règle de seed modifiée',
+  'seedrule.delete': 'règle de seed supprimée',
+  'seedrule.move': 'règles de seed réordonnées',
 };
 
-export function UsersPage(props: {
-  user: User;
-  users: User[];
-  audit: AuditEntry[];
-  error?: string;
-  ok?: string;
-}) {
+export function UsersPage(props: { user: User; users: User[]; error?: string; ok?: string }) {
   return (
-    <Layout title="Utilisateurs — NasBoard" user={props.user}>
-      <h1>Utilisateurs</h1>
-      <Notice error={props.error} ok={props.ok} />
+    <AdminLayout
+      user={props.user}
+      tab="users"
+      title="Utilisateurs"
+      error={props.error}
+      ok={props.ok}
+    >
       <div class="table-wrap">
         <table>
           <thead>
@@ -176,7 +183,7 @@ export function UsersPage(props: {
                     {self ? (
                       ROLE_LABEL[u.role]
                     ) : (
-                      <form method="post" action={`/users/${u.id}/role`} class="inline">
+                      <form method="post" action={`/admin/users/${u.id}/role`} class="inline">
                         <select name="role" aria-label="Rôle">
                           <option value="viewer" selected={u.role === 'viewer'}>
                             Lecteur
@@ -199,7 +206,7 @@ export function UsersPage(props: {
                       <div class="actions">
                         <details>
                           <summary>Réinitialiser le mot de passe</summary>
-                          <form method="post" action={`/users/${u.id}/password`} class="form">
+                          <form method="post" action={`/admin/users/${u.id}/password`} class="form">
                             <NewPassword />
                             <button type="submit" class="button">
                               Réinitialiser
@@ -208,14 +215,14 @@ export function UsersPage(props: {
                         </details>
                         <form
                           method="post"
-                          action={`/users/${u.id}/${u.disabled ? 'enable' : 'disable'}`}
+                          action={`/admin/users/${u.id}/${u.disabled ? 'enable' : 'disable'}`}
                           class="inline"
                         >
                           <button type="submit" class="button">
                             {u.disabled ? 'Réactiver' : 'Désactiver'}
                           </button>
                         </form>
-                        <form method="post" action={`/users/${u.id}/delete`} class="inline">
+                        <form method="post" action={`/admin/users/${u.id}/delete`} class="inline">
                           <label class="confirm">
                             <input type="checkbox" name="confirm" value="yes" required /> confirmer
                           </label>
@@ -233,7 +240,7 @@ export function UsersPage(props: {
         </table>
       </div>
 
-      <form class="card form narrow stack" method="post" action="/users">
+      <form class="card form narrow stack" method="post" action="/admin/users">
         <h2>Nouveau compte</h2>
         <label>
           Nom d'utilisateur
@@ -256,33 +263,6 @@ export function UsersPage(props: {
           Créer
         </button>
       </form>
-
-      <h2 class="section">Journal</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Quand</th>
-              <th>Qui</th>
-              <th>Quoi</th>
-              <th>Adresse</th>
-            </tr>
-          </thead>
-          <tbody>
-            {props.audit.map((e) => (
-              <tr>
-                <td safe>{e.at.replace('T', ' ').slice(0, 19)}</td>
-                <td safe>{e.username ?? '—'}</td>
-                <td safe>
-                  {ACTION_LABEL[e.action] ?? e.action}
-                  {e.detail ? ` — ${e.detail}` : ''}
-                </td>
-                <td safe>{e.ip ?? ''}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Layout>
+    </AdminLayout>
   );
 }

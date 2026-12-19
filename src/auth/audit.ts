@@ -19,12 +19,19 @@ export class AuditLog {
   }
 
   recent(limit = 50): AuditEntry[] {
+    return this.page({ limit });
+  }
+
+  /** Newest first, optionally one action only. */
+  page(opts: { action?: string; limit: number; offset?: number }): AuditEntry[] {
+    const where = opts.action ? 'WHERE action = ?' : '';
+    const params: (string | number)[] = opts.action ? [opts.action] : [];
     return (
       this.db
         .prepare(
-          'SELECT id, at, username, action, detail, ip FROM audit_log ORDER BY id DESC LIMIT ?',
+          `SELECT id, at, username, action, detail, ip FROM audit_log ${where} ORDER BY id DESC LIMIT ? OFFSET ?`,
         )
-        .all(limit) as {
+        .all(...params, opts.limit, opts.offset ?? 0) as {
         id: number;
         at: string;
         username: string | null;
@@ -40,5 +47,12 @@ export class AuditLog {
       detail: r.detail ?? undefined,
       ip: r.ip ?? undefined,
     }));
+  }
+
+  actions(): string[] {
+    return this.db
+      .prepare('SELECT DISTINCT action FROM audit_log ORDER BY action')
+      .all()
+      .map((r) => String(r.action));
   }
 }

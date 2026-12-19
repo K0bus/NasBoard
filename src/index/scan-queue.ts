@@ -25,6 +25,7 @@ export class ScanQueue {
   private interval: NodeJS.Timeout | undefined;
   private running: { kind: 'full' | 'targeted'; since: string } | undefined;
   private readonly debounceMs: number;
+  private started = false;
   private readonly listeners: ((r: ScanResult) => void)[] = [];
   private batch:
     | { promise: Promise<ScanResult | undefined>; resolve: (r: ScanResult | undefined) => void }
@@ -40,6 +41,7 @@ export class ScanQueue {
 
   /** Starts the schedule, with an immediate full scan when the last one is too old. */
   start(): void {
+    this.started = true;
     const intervalMs = this.opts.intervalMinutes * 60_000;
     const last = this.index.stats().lastFullScan;
     const age = last ? Date.now() - Date.parse(last.startedAt) : Number.POSITIVE_INFINITY;
@@ -52,7 +54,21 @@ export class ScanQueue {
     }
   }
 
+  /** New schedule (settings changed); takes effect at once when the queue is started. */
+  setIntervalMinutes(minutes: number): void {
+    if (minutes === this.opts.intervalMinutes) return;
+    this.opts.intervalMinutes = minutes;
+    if (this.interval === undefined && !this.started) return;
+    clearInterval(this.interval);
+    this.interval = undefined;
+    if (minutes > 0) {
+      this.interval = setInterval(() => void this.requestFull('schedule'), minutes * 60_000);
+      this.interval.unref();
+    }
+  }
+
   stop(): void {
+    this.started = false;
     clearInterval(this.interval);
     clearTimeout(this.debounceTimer);
     this.batch?.resolve(undefined);

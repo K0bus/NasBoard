@@ -1,7 +1,8 @@
 # NasBoard: example stack. Adapt the paths, the user and the services, then:
 #   docker compose up -d
 #   docker exec -it nasboard node dist/cli.js user:create <name>
-# Full guide: docs/INSTALLATION.md. Every variable: docs/CONFIGURATION.md.
+# Then open NasBoard > Administration to set up the services (URLs, API keys), folders and rules.
+# Full guide: docs/INSTALLATION.md. Configuration: docs/CONFIGURATION.md.
 services:
   nasboard:
     image: ghcr.io/k0bus/nasboard:${NASBOARD_TAG:-latest}
@@ -12,25 +13,9 @@ services:
     user: "${PUID:-99}:${PGID:-100}"
     environment:
       - TZ=${TZ:-Europe/Paris}
-      # Services: leave a URL empty to hide it. Keys stay server-side.
-      - RADARR_URL=http://radarr:7878
-      - RADARR_API_KEY=${RADARR_API_KEY}
-      - SONARR_URL=http://sonarr:8989
-      - SONARR_API_KEY=${SONARR_API_KEY}
-      - QBITTORRENT_URL=http://qbittorrent:8080
-      - QBITTORRENT_USERNAME=${QBITTORRENT_USERNAME}
-      - QBITTORRENT_PASSWORD=${QBITTORRENT_PASSWORD}
-      - JELLYFIN_URL=${JELLYFIN_URL:-}
-      - JELLYFIN_API_KEY=${JELLYFIN_API_KEY:-}
-      - SEERR_URL=${SEERR_URL:-}
-      - SEERR_API_KEY=${SEERR_API_KEY:-}
-      - KUMA_URL=${KUMA_URL:-}
-      - KUMA_STATUS_PAGE=${KUMA_STATUS_PAGE:-public}
-      # Folders under /data: library vs torrent data (cross-seed link folders go with torrents).
-      - MEDIA_DIRS=${MEDIA_DIRS:-media}
-      - TORRENT_DIRS=${TORRENT_DIRS:-torrents}
-      # Radarr/Sonarr webhooks: http://nasboard:3000/webhooks/radarr?token=<WEBHOOK_TOKEN>
-      - WEBHOOK_TOKEN=${WEBHOOK_TOKEN:-}
+      # Everything else (services, API keys, folders, rules) is set in Administration.
+      # API keys are encrypted with /config/secret.key, created on first start: back it up
+      # with /config, or set NASBOARD_SECRET_KEY (openssl rand -hex 32).
     volumes:
       - ${CONFIG_DIR:-./config}:/config
       # Torrents AND media as ONE volume, mounted at the same path as in the *arr containers,

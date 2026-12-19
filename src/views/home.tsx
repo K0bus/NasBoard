@@ -1,5 +1,6 @@
 import type { HomeModel, Tile } from '../apps/home.js';
 import { hueClass, monogram } from '../apps/home.js';
+import { resolveIcon } from '../apps/icons.js';
 import type { User } from '../auth/users.js';
 import type { KumaMonitor, MonitorState } from '../connectors/uptime-kuma.js';
 import { formatRelative } from '../lib/format.js';
@@ -61,13 +62,26 @@ function MonitorLine({ monitor }: { monitor?: KumaMonitor }) {
   );
 }
 
-function TileCard({ tile }: { tile: Tile }) {
-  const { app, monitor } = tile;
-  const icon = (
-    <span class={`app-icon ${app.icon ? '' : hueClass(app.name)}`} aria-hidden="true" safe>
-      {app.icon ?? monogram(app.name)}
+/** Bundled service icon, else emoji/text, else a coloured monogram. */
+export function AppIcon({ name, icon }: { name: string; icon?: string }) {
+  const r = resolveIcon({ name, icon });
+  if (r.src) {
+    return (
+      <span class="app-icon has-img" aria-hidden="true">
+        <img src={r.src} alt="" width="30" height="30" loading="lazy" />
+      </span>
+    );
+  }
+  return (
+    <span class={`app-icon ${r.text ? '' : hueClass(name)}`} aria-hidden="true" safe>
+      {r.text ?? monogram(name)}
     </span>
   );
+}
+
+function TileCard({ tile }: { tile: Tile }) {
+  const { app, monitor } = tile;
+  const icon = <AppIcon name={app.name} icon={app.icon} />;
   const head = (
     <span class="tile-head">
       {icon}
@@ -121,7 +135,11 @@ export function HomeContent({ model, kuma, isAdmin, appCount }: HomeProps) {
       {appCount === 0 ? (
         <p class="muted">
           Aucune app pour l'instant.{' '}
-          {isAdmin ? <a href="/apps">Ajouter des apps</a> : 'Un administrateur peut en ajouter.'}
+          {isAdmin ? (
+            <a href="/admin/apps">Ajouter des apps</a>
+          ) : (
+            'Un administrateur peut en ajouter.'
+          )}
         </p>
       ) : (
         ''
@@ -149,9 +167,7 @@ export function HomeContent({ model, kuma, isAdmin, appCount }: HomeProps) {
             {model.unlinked.map((m) => (
               <article class={`tile state-${m.state}`}>
                 <span class="tile-head">
-                  <span class={`app-icon ${hueClass(m.name)}`} aria-hidden="true" safe>
-                    {monogram(m.name)}
-                  </span>
+                  <AppIcon name={m.name} />
                   <span class="tile-title">
                     <strong safe>{m.name}</strong>
                     <span class="muted tile-sub" safe>
@@ -177,7 +193,7 @@ export function HomePage(props: HomeProps & { user?: User }) {
       <div class="page-head">
         <h1>Applications</h1>
         {props.isAdmin ? (
-          <a class="button" href="/apps">
+          <a class="button" href="/admin/apps">
             Gérer les apps
           </a>
         ) : (

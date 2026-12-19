@@ -105,7 +105,7 @@ describe('access control', () => {
 
     const home = await as(cookieOf(res), { url: '/' });
     expect(home.statusCode).toBe(200);
-    expect(home.body).toContain('Utilisateurs');
+    expect(home.body).toContain('Administration');
     expect(home.headers['content-security-policy']).toContain("frame-ancestors 'none'");
   });
 
@@ -137,14 +137,15 @@ describe('access control', () => {
     const home = await as(viewer, { url: '/services' });
     expect(home.statusCode).toBe(200);
     expect(home.body).not.toContain('Scanner maintenant');
-    expect(home.body).not.toContain('href="/users"');
+    expect(home.body).not.toContain('href="/admin"');
     expect((await as(viewer, { method: 'POST', url: '/api/index/scan' })).statusCode).toBe(403);
     expect((await as(viewer, { method: 'POST', url: '/api/orphans/compute' })).statusCode).toBe(
       403,
     );
-    expect((await as(viewer, { url: '/users' })).statusCode).toBe(403);
+    expect((await as(viewer, { url: '/admin/users' })).statusCode).toBe(403);
     expect(
-      (await as(viewer, { method: 'POST', url: '/users', ...form({ username: 'x' }) })).statusCode,
+      (await as(viewer, { method: 'POST', url: '/admin/users', ...form({ username: 'x' }) }))
+        .statusCode,
     ).toBe(403);
   });
 
@@ -201,7 +202,7 @@ describe('accounts', () => {
     const admin = cookieOf(await login('admin', ADMIN_PW));
     const created = await as(admin, {
       method: 'POST',
-      url: '/users',
+      url: '/admin/users',
       ...form({
         username: 'invite',
         role: 'viewer',
@@ -209,14 +210,14 @@ describe('accounts', () => {
         confirm: 'guest-pass-phrase',
       }),
     });
-    expect(created.headers.location).toBe('/users?ok=created');
+    expect(created.headers.location).toBe('/admin/users?ok=created');
     const invite = app.nasboard.users.credentials('invite')?.user;
     expect(invite?.role).toBe('viewer');
     const inviteSession = cookieOf(await login('invite', 'guest-pass-phrase'));
 
     const reset = await as(admin, {
       method: 'POST',
-      url: `/users/${invite?.id}/password`,
+      url: `/admin/users/${invite?.id}/password`,
       ...form({ password: 'brand-new-password', confirm: 'brand-new-password' }),
     });
     expect(reset.statusCode).toBe(303);
@@ -225,25 +226,25 @@ describe('accounts', () => {
     const self = app.nasboard.users.credentials('admin')?.user;
     const selfDelete = await as(admin, {
       method: 'POST',
-      url: `/users/${self?.id}/delete`,
+      url: `/admin/users/${self?.id}/delete`,
       ...form({ confirm: 'yes' }),
     });
     expect(selfDelete.statusCode).toBe(400);
 
     const noConfirm = await as(admin, {
       method: 'POST',
-      url: `/users/${invite?.id}/delete`,
+      url: `/admin/users/${invite?.id}/delete`,
       ...form({}),
     });
     expect(noConfirm.body).toContain('confirmer');
     await as(admin, {
       method: 'POST',
-      url: `/users/${invite?.id}/delete`,
+      url: `/admin/users/${invite?.id}/delete`,
       ...form({ confirm: 'yes' }),
     });
     expect(app.nasboard.users.credentials('invite')).toBeUndefined();
 
-    const page = await as(admin, { url: '/users' });
+    const page = await as(admin, { url: '/admin/journal' });
     expect(page.body).toContain('compte créé');
     expect(page.body).toContain('compte supprimé');
   });
@@ -252,7 +253,7 @@ describe('accounts', () => {
     const admin = cookieOf(await login('admin', ADMIN_PW));
     const res = await as(admin, {
       method: 'POST',
-      url: '/users',
+      url: '/admin/users',
       ...form({
         username: '<b>x',
         role: 'viewer',
@@ -265,7 +266,7 @@ describe('accounts', () => {
     const failed = await login('"><script>alert(1)</script>', 'whatever-password');
     expect(failed.body).not.toContain('"><script>');
     expect(failed.body).toContain('&#34;><script>');
-    const page = await as(admin, { url: '/users' });
+    const page = await as(admin, { url: '/admin/users' });
     expect(page.body).not.toContain('<script>alert(1)</script>');
   });
 
@@ -297,7 +298,7 @@ describe('accounts', () => {
     const admin = cookieOf(await login('admin', ADMIN_PW));
     const viewer = cookieOf(await login('lecteur', VIEWER_PW));
     const id = app.nasboard.users.credentials('lecteur')?.user.id;
-    await as(admin, { method: 'POST', url: `/users/${id}/disable`, ...form({}) });
+    await as(admin, { method: 'POST', url: `/admin/users/${id}/disable`, ...form({}) });
     expect((await as(viewer, { url: '/' })).statusCode).toBe(302);
     expect((await login('lecteur', VIEWER_PW)).statusCode).toBe(401);
   });

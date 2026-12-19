@@ -26,7 +26,7 @@ export function registerDeletionRoutes(app: FastifyInstance, ctx: AppContext): v
         user={req.user as User}
         journal={ctx.deletions.journal(20)}
         trash={await ctx.remover.batches()}
-        trashDays={ctx.config.trashDays}
+        trashDays={ctx.remover.trashDays}
         {...notice}
       />,
     );
@@ -68,7 +68,7 @@ export function registerDeletionRoutes(app: FastifyInstance, ctx: AppContext): v
         plan={plan}
         preview={ctx.deletions.previewOf(plan)}
         canDeleteFiles={await ctx.remover.writable()}
-        trashDays={ctx.config.trashDays}
+        trashDays={ctx.remover.trashDays}
       />,
     );
   });
@@ -89,7 +89,7 @@ export function registerDeletionRoutes(app: FastifyInstance, ctx: AppContext): v
             plan={plan}
             preview={ctx.deletions.previewOf(plan)}
             canDeleteFiles={await ctx.remover.writable()}
-            trashDays={ctx.config.trashDays}
+            trashDays={ctx.remover.trashDays}
             error={`Tapez ${CONFIRM_WORD} pour confirmer.`}
           />,
         );

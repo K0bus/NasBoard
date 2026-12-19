@@ -51,10 +51,14 @@ export class FileRemover {
   constructor(
     readonly dataRoot: string,
     /** Removal is allowed only under these roots (media and torrent areas). */
-    private readonly allowedRoots: string[],
-    readonly trashDays: number,
+    private allowedRoots: string[],
+    public trashDays: number,
   ) {
     this.trashRoot = join(dataRoot, TRASH_DIR_NAME);
+  }
+
+  setAllowedRoots(roots: string[]): void {
+    this.allowedRoots = [...roots];
   }
 
   /** False when DATA_ROOT is mounted read-only (the default until deletions are wanted). */

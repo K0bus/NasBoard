@@ -110,7 +110,7 @@ export function PreviewPage(props: {
               ? `${files.length} élément(s) de fichiers ne peuvent pas être supprimés : /data est en lecture seule.`
               : props.trashDays > 0
                 ? `Les fichiers (${files.length} élément(s)) partent dans la corbeille .nasboard-trash, restaurables pendant ${props.trashDays} jour(s) : l'espace n'est rendu qu'à la purge.`
-                : `Les fichiers (${files.length} élément(s)) sont supprimés immédiatement (TRASH_DAYS=0).`}
+                : `Les fichiers (${files.length} élément(s)) sont supprimés immédiatement (corbeille à 0 jour dans l’administration).`}
           </p>
         ) : (
           ''
@@ -236,7 +236,7 @@ export function JournalPage(props: {
       <p class="muted" safe>
         {props.trashDays > 0
           ? `Fichiers supprimés par NasBoard, purgés après ${props.trashDays} jour(s). Restaurer remet chaque fichier à sa place, s'il est libre.`
-          : 'Corbeille désactivée (TRASH_DAYS=0) : les fichiers sont supprimés immédiatement.'}
+          : 'Corbeille désactivée (0 jour dans l’administration) : les fichiers sont supprimés immédiatement.'}
       </p>
       {props.trash.length > 0 ? (
         <div class="table-wrap">

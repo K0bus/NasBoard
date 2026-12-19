@@ -19,7 +19,7 @@ function sameSecret(a: string, b: string): boolean {
 /**
  * Radarr / Sonarr "Connect > Webhook" (method POST): each file event triggers a targeted
  * rescan of the item folder, and of the torrent content when the payload has a downloadId.
- * URL: http://nasboard:3000/webhooks/radarr?token=<WEBHOOK_TOKEN> (same for sonarr).
+ * URL: http://nasboard:3000/webhooks/radarr?token=<token set in /admin> (same for sonarr).
  */
 export function registerWebhookRoutes(app: FastifyInstance, ctx: AppContext): void {
   app.post<{ Params: { service: string }; Body: ArrWebhookPayload }>(
@@ -28,9 +28,9 @@ export function registerWebhookRoutes(app: FastifyInstance, ctx: AppContext): vo
     async (req, reply) => {
       const { service } = req.params;
       if (service !== 'radarr' && service !== 'sonarr') return reply.code(404).send();
-      const expected = ctx.config.webhookToken;
+      const expected = ctx.settings.get().webhookToken;
       if (!expected)
-        return reply.code(503).send({ error: 'webhooks disabled (WEBHOOK_TOKEN unset)' });
+        return reply.code(503).send({ error: 'webhooks disabled (no token set in /admin)' });
       const given = tokenOf(req);
       if (!given || !sameSecret(given, expected))
         return reply.code(401).send({ error: 'bad token' });

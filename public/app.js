@@ -136,6 +136,34 @@
     });
   }
 
+  // Admin › Général: webhook token generated in the browser (the server never sends it back).
+  for (const form of document.querySelectorAll('form[data-webhook-form]')) {
+    const button = form.querySelector('[data-generate-token]');
+    const input = form.querySelector('input[name="token"]');
+    const box = form.querySelector('.webhook-url');
+    const code = form.querySelector('[data-webhook-url]');
+    if (!button || !input || !window.crypto?.getRandomValues) continue;
+    const show = () => {
+      if (!box || !code) return;
+      box.hidden = input.value.length < 16;
+      code.textContent = `http://nasboard:3000/webhooks/radarr?token=${input.value}`;
+    };
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      const bytes = new Uint8Array(24);
+      window.crypto.getRandomValues(bytes);
+      input.value = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+      input.type = 'text';
+      show();
+    });
+    input.addEventListener('input', show);
+  }
+
+  // Selects that apply at once (journal filter); the submit button stays for no-JS.
+  for (const select of document.querySelectorAll('select[data-autosubmit]')) {
+    select.addEventListener('change', () => select.form?.requestSubmit());
+  }
+
   // Ripple from the pointer position on buttons and navigation links.
   const RIPPLE_TARGETS = '.button, .nav-link, button.link';
   document.addEventListener('pointerdown', (event) => {

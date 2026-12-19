@@ -22,7 +22,7 @@ afterEach(async () => {
 function fileDb() {
   const dir = tmp();
   const db = openDb(join(dir, 'nasboard.db'));
-  db.prepare("INSERT INTO settings (key, value) VALUES ('probe', 'kept')").run();
+  db.prepare("INSERT INTO settings (key, value, updated_at) VALUES ('probe', 'kept', 'now')").run();
   cleanup = () => db.close();
   return { db, dir: join(dir, 'backups') };
 }
@@ -80,16 +80,19 @@ describe('DbBackup', () => {
 });
 
 describe('backup config', () => {
-  it('defaults next to DB_PATH, kept 14 days, and off for in-memory databases', () => {
-    expect(loadConfig({ DB_PATH: '/config/nasboard.db' }).backup).toEqual({
-      dir: '/config/backups',
-      keepDays: 14,
+  it('defaults next to DB_PATH', () => {
+    expect(loadConfig({ DB_PATH: '/config/nasboard.db' }).backupDir).toBe('/config/backups');
+    expect(loadConfig({ BACKUP_DIR: '/backups' }).backupDir).toBe('/backups');
+  });
+
+  it('is off for in-memory databases', async () => {
+    const app = await buildApp({
+      config: loadConfig({ LOG_LEVEL: 'warn', DB_PATH: ':memory:' }),
+      db: openDb(':memory:'),
+      startPolling: false,
     });
-    expect(loadConfig({ DB_PATH: ':memory:' }).backup.keepDays).toBe(0);
-    expect(loadConfig({ BACKUP_DIR: '/backups', BACKUP_KEEP_DAYS: '0' }).backup).toEqual({
-      dir: '/backups',
-      keepDays: 0,
-    });
+    cleanup = () => app.close();
+    expect(app.nasboard.backups.enabled).toBe(false);
   });
 });
 
@@ -135,7 +138,7 @@ describe('disk panel', () => {
       config: loadConfig({
         LOG_LEVEL: 'warn',
         DATA_ROOT: '/nonexistent/nasboard-data',
-        BACKUP_KEEP_DAYS: '0',
+        DB_PATH: ':memory:',
       }),
       db: openDb(':memory:'),
       startPolling: false,

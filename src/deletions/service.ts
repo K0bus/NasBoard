@@ -68,7 +68,8 @@ export class DeletionService {
       index: FileIndex;
       scanQueue: ScanQueue;
       orphans: OrphanService;
-      torrentClient?: TorrentClient;
+      /** Read at use: the connector can change from /admin. */
+      torrentClient: () => TorrentClient | undefined;
       remover: FileRemover;
       audit: AuditLog;
       log: Logger;
@@ -79,7 +80,7 @@ export class DeletionService {
 
   /** Live torrent file lists (the report only keeps verdicts). */
   private async torrentFiles(hashes: string[]): Promise<Map<string, string[]>> {
-    const client = this.deps.torrentClient;
+    const client = this.deps.torrentClient();
     const map = new Map<string, string[]>();
     if (!client || hashes.length === 0) return map;
     await mapLimit(hashes, 6, async (h) => {
@@ -220,7 +221,7 @@ export class DeletionService {
         record(item, { status: 'skipped', message: "n'est plus orphelin" });
     }
     if (deletable.length > 0) {
-      const client = this.deps.torrentClient;
+      const client = this.deps.torrentClient();
       try {
         if (!client) throw new Error('aucun client torrent configuré');
         await client.deleteTorrents(
@@ -252,7 +253,7 @@ export class DeletionService {
       }
     }
 
-    // 3. Files NasBoard removes itself (trash, or unlink when TRASH_DAYS=0).
+    // 3. Files NasBoard removes itself (trash, or unlink when the trash keeps 0 days).
     const fileItems = plan.items.filter((i) => i.kind !== 'torrent');
     const writable = fileItems.length > 0 && (await this.deps.remover.writable());
     let usedTrash = false;

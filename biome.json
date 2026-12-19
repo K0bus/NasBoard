@@ -1,7 +1,15 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["**", "!dist", "!node_modules", "!public/vendor", "!test/fixtures", "!**/*.md"]
+    "includes": [
+      "**",
+      "!dist",
+      "!node_modules",
+      "!public/vendor",
+      "!public/icons",
+      "!test/fixtures",
+      "!**/*.md"
+    ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
   "javascript": { "formatter": { "quoteStyle": "single", "semicolons": "always" } },
