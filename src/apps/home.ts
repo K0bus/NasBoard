@@ -21,9 +21,10 @@ export function buildHome(apps: App[], monitors: KumaMonitor[], isAdmin: boolean
   const used = new Set<number>();
   const groups: HomeModel['groups'] = [];
   for (const app of apps) {
-    if (app.adminOnly && !isAdmin) continue;
     const monitor = byName.get(norm(app.monitor ?? app.name));
+    // A hidden app hides its monitor too: it must not resurface among the unlinked ones.
     if (monitor) used.add(monitor.id);
+    if (app.adminOnly && !isAdmin) continue;
     let group = groups.find((g) => g.category === app.category);
     if (!group) {
       group = { category: app.category, tiles: [] };

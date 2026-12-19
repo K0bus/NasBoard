@@ -218,7 +218,8 @@ describe('home page', () => {
 
     const viewerHome = (await as(viewerCookie, { url: '/fragments/home' })).body;
     expect(viewerHome).not.toContain('Films'); // admin-only app
-    expect(viewerHome).toContain('Radarr'); // ...but its monitor stays visible, unlinked
+    expect(viewerHome).not.toContain('Radarr'); // ...nor its monitor
+    expect(viewerHome).toContain('2/2 services en ligne'); // the hidden Radarr outage is not counted
     expect((await as(viewerCookie, { url: '/apps' })).statusCode).toBe(403);
     expect(
       (await as(viewerCookie, { method: 'POST', url: '/apps', ...form({ name: 'X' }) })).statusCode,
