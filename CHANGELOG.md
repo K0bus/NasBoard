@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 — non publiée
+## 1.0.0 — 2026-12-19
 
 Première version complète de la spécification.
 
@@ -16,3 +16,4 @@ Première version complète de la spécification.
   restaurable (`TRASH_DAYS`), journal.
 - Packaging : image amd64/arm64, compose d'exemple, documentation d'installation et de
   configuration, `TRUST_PROXY`, garde-fous quand le client torrent est absent ou vide.
+- Une suppression de torrent avec données vérifie que le client a vraiment effacé les fichiers.
