@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1 — 2026-12-19
+
+- Les clés API peuvent dépasser 500 caractères (jusqu'à 4096) : celles d'Arcane étaient
+  refusées (« Secret trop long »).
+
 ## 2.1.0 — 2026-12-19
 
 - **Conteneurs** (administrateurs) : tous les conteneurs Docker, groupés par stack compose, lus
