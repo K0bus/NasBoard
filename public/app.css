@@ -58,6 +58,33 @@
   --shadow-hover: 0 18px 44px rgb(60 40 140 / 18%);
   --shadow-high: 0 24px 60px rgb(40 30 90 / 20%);
 
+  /* Fills drawn on top of the glass (buttons, inputs, metric boxes, hovers). */
+  --fill: rgb(255 255 255 / 60%);
+  --fill-strong: rgb(255 255 255 / 72%);
+  --fill-border: rgb(255 255 255 / 92%);
+  --fill-soft: rgb(255 255 255 / 40%);
+  --bar: rgb(255 255 255 / 50%);
+  --bar-solid: rgb(255 255 255 / 78%);
+  --tabbar: rgb(255 255 255 / 68%);
+  --opaque: rgb(255 255 255 / 90%);
+  --input-border: rgb(30 27 58 / 12%);
+  --input-focus: #fff;
+  --code: #2e2290;
+  --link-hover: #2e2290;
+  --on-accent: #fff;
+  --accent-glow: rgb(91 75 219 / 30%);
+  --focus-ring: rgb(91 75 219 / 50%);
+  --row-selected: rgb(91 75 219 / 8%);
+  --danger-hover: #b42318;
+  --notice-ok: rgb(220 247 230 / 85%);
+  --notice-warn: rgb(254 240 199 / 85%);
+  --notice-error: rgb(254 228 226 / 85%);
+  --beat-up: #4ade80;
+  --beat-down: #f97066;
+  --beat-pending: #fdb022;
+  --beat-maintenance: #60a5fa;
+  --blob-opacity: 0.85;
+
   --r-sm: 10px;
   --r-md: 14px;
   --r-lg: 18px;
@@ -65,6 +92,63 @@
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+/* Dark theme: same glass, on a deep indigo night. data-theme is set by theme.js. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e0c1d;
+  --blob-1: #9d174d;
+  --blob-2: #1e40af;
+  --blob-3: #6d28d9;
+  --blob-4: #0f766e;
+  --blob-opacity: 0.5;
+
+  --text: #eceaf7;
+  --text-soft: #c9c5df;
+  --muted: #a8a3c2;
+  --accent: #6c5ce7;
+  --accent-strong: #a99cff;
+  --accent-soft: rgb(124 108 245 / 22%);
+
+  --ok: #4ade80;
+  --ok-bg: rgb(22 163 74 / 20%);
+  --warning: #fbbf24;
+  --warning-bg: rgb(245 158 11 / 20%);
+  --error: #f87171;
+  --error-bg: rgb(239 68 68 / 20%);
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --unknown: #cbd5e1;
+  --unknown-bg: rgb(148 163 184 / 20%);
+
+  --glass-light: rgb(24 21 46 / 35%);
+  --glass: rgb(24 21 46 / 55%);
+  --glass-dense: rgb(24 21 46 / 85%);
+  --glass-border: rgb(255 255 255 / 10%);
+  --line: rgb(255 255 255 / 8%);
+  --shadow: 0 8px 32px rgb(0 0 0 / 35%);
+  --shadow-hover: 0 18px 44px rgb(0 0 0 / 45%);
+  --shadow-high: 0 24px 60px rgb(0 0 0 / 55%);
+
+  --fill: rgb(255 255 255 / 6%);
+  --fill-strong: rgb(255 255 255 / 9%);
+  --fill-border: rgb(255 255 255 / 12%);
+  --fill-soft: rgb(255 255 255 / 4%);
+  --bar: rgb(24 21 46 / 55%);
+  --bar-solid: rgb(24 21 46 / 88%);
+  --tabbar: rgb(24 21 46 / 80%);
+  --opaque: rgb(24 21 46 / 94%);
+  --input-border: rgb(255 255 255 / 14%);
+  --input-focus: rgb(255 255 255 / 10%);
+  --code: #c4b8ff;
+  --link-hover: #d4ccff;
+  --accent-glow: rgb(108 92 231 / 40%);
+  --focus-ring: rgb(169 156 255 / 60%);
+  --row-selected: rgb(124 108 245 / 16%);
+  --notice-ok: rgb(22 163 74 / 22%);
+  --notice-warn: rgb(245 158 11 / 22%);
+  --notice-error: rgb(239 68 68 / 22%);
 }
 
 * {
@@ -81,15 +165,18 @@ body {
   background: var(--bg);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
+  transition:
+    background-color 0.4s var(--ease),
+    color 0.4s var(--ease);
 }
 a {
   color: var(--accent-strong);
 }
 a:hover {
-  color: #2e2290;
+  color: var(--link-hover);
 }
 :focus-visible {
-  outline: 3px solid rgb(91 75 219 / 50%);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 ::selection {
@@ -108,7 +195,7 @@ a:hover {
   position: absolute;
   border-radius: 50%;
   filter: blur(80px);
-  opacity: 0.85;
+  opacity: var(--blob-opacity);
   animation: drift 22s ease-in-out infinite;
   will-change: transform;
 }
@@ -176,7 +263,7 @@ fieldset {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 20px;
-  background: rgb(255 255 255 / 50%);
+  background: var(--bar);
 }
 .brand {
   display: inline-flex;
@@ -196,9 +283,9 @@ fieldset {
   display: grid;
   place-items: center;
   font-size: 16px;
-  color: #fff;
+  color: var(--on-accent);
   background: linear-gradient(135deg, var(--accent), var(--coral));
-  box-shadow: 0 4px 12px rgb(91 75 219 / 30%);
+  box-shadow: 0 4px 12px var(--accent-glow);
   transition: transform 0.3s var(--spring);
 }
 .brand:hover .brand-mark {
@@ -235,15 +322,15 @@ fieldset {
 }
 .nav-link:hover {
   color: var(--text);
-  background: rgb(255 255 255 / 60%);
+  background: var(--fill);
 }
 .nav-link:active {
   transform: scale(0.95);
 }
 .nav-link[aria-current="page"] {
-  color: #fff;
+  color: var(--on-accent);
   background: var(--accent);
-  box-shadow: 0 6px 16px rgb(75 59 201 / 30%);
+  box-shadow: 0 6px 16px var(--accent-glow);
 }
 .session {
   margin-left: auto;
@@ -261,8 +348,8 @@ fieldset {
   color: var(--text);
   text-decoration: none;
   font-weight: 500;
-  background: rgb(255 255 255 / 65%);
-  border: 1px solid rgb(255 255 255 / 90%);
+  background: var(--fill);
+  border: 1px solid var(--fill-border);
   transition:
     transform 0.18s var(--spring),
     box-shadow 0.2s;
@@ -283,6 +370,37 @@ fieldset {
   font-weight: 600;
   color: var(--accent-strong);
   background: var(--accent-soft);
+}
+
+/* ---------- Theme toggle ---------- */
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+.theme-toggle[hidden] {
+  display: none;
+}
+.topbar > .theme-toggle {
+  margin-left: auto;
+}
+.theme-toggle svg {
+  display: none;
+  width: 20px;
+  height: 20px;
+}
+[data-theme-pref="auto"] .theme-toggle .i-auto,
+[data-theme-pref="light"] .theme-toggle .i-light,
+[data-theme-pref="dark"] .theme-toggle .i-dark {
+  display: block;
+  animation: spin-in 0.4s var(--spring);
+}
+@keyframes spin-in {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
 }
 
 /* ---------- Page ---------- */
@@ -370,7 +488,7 @@ section + h1 {
 code {
   font: 0.85em var(--font-mono);
   word-break: break-all;
-  color: #2e2290;
+  color: var(--code);
 }
 
 /* ---------- Grids ---------- */
@@ -459,7 +577,7 @@ code {
   flex-direction: column;
   padding: 10px 12px;
   border-radius: var(--r-md);
-  background: rgb(255 255 255 / 60%);
+  background: var(--fill);
 }
 .metrics dt {
   color: var(--muted);
@@ -491,8 +609,8 @@ button.link {
   min-height: 44px;
   padding: 0 18px;
   border-radius: var(--r-md);
-  border: 1px solid rgb(255 255 255 / 95%);
-  background: rgb(255 255 255 / 70%);
+  border: 1px solid var(--fill-border);
+  background: var(--fill-strong);
   color: var(--text);
   font: 600 0.92rem / 1 var(--font);
   text-decoration: none;
@@ -517,24 +635,24 @@ button.link {
 }
 .button.primary {
   border-color: transparent;
-  color: #fff;
+  color: var(--on-accent);
   background: var(--accent);
-  box-shadow: 0 6px 18px rgb(75 59 201 / 35%);
+  box-shadow: 0 6px 18px var(--accent-glow);
 }
 .button.primary:hover:not(:disabled) {
-  color: #fff;
+  color: var(--on-accent);
   background: var(--accent-strong);
-  box-shadow: 0 10px 24px rgb(75 59 201 / 40%);
+  box-shadow: 0 10px 24px var(--accent-glow);
 }
 .button.danger {
   border-color: transparent;
-  color: #fff;
+  color: var(--on-accent);
   background: var(--danger);
   box-shadow: 0 6px 18px rgb(217 45 32 / 30%);
 }
 .button.danger:hover:not(:disabled) {
-  color: #fff;
-  background: #b42318;
+  color: var(--on-accent);
+  background: var(--danger-hover);
 }
 .htmx-request.button {
   opacity: 0.7;
@@ -570,7 +688,7 @@ button.link {
 }
 button.link:hover {
   color: var(--text);
-  background: rgb(255 255 255 / 55%);
+  background: var(--fill);
 }
 button.link:active {
   transform: scale(0.95);
@@ -618,15 +736,15 @@ button.link:active {
 }
 .notice.error {
   color: var(--error);
-  background: rgb(254 228 226 / 85%);
+  background: var(--notice-error);
 }
 .notice.ok {
   color: var(--ok);
-  background: rgb(220 247 230 / 85%);
+  background: var(--notice-ok);
 }
 .notice.warn {
   color: var(--warning);
-  background: rgb(254 240 199 / 85%);
+  background: var(--notice-warn);
 }
 @keyframes pop {
   from {
@@ -665,10 +783,10 @@ tbody tr {
   transition: background 0.15s;
 }
 tbody tr:hover {
-  background: rgb(255 255 255 / 55%);
+  background: var(--fill);
 }
 tbody tr:has(input:checked) {
-  background: rgb(91 75 219 / 8%);
+  background: var(--row-selected);
 }
 tr:last-child td {
   border-bottom: none;
@@ -734,8 +852,8 @@ textarea {
   min-height: 44px;
   padding: 10px 14px;
   border-radius: var(--r-md);
-  border: 1px solid rgb(30 27 58 / 12%);
-  background: rgb(255 255 255 / 75%);
+  border: 1px solid var(--input-border);
+  background: var(--fill-strong);
   color: var(--text);
   transition:
     border-color 0.2s,
@@ -754,7 +872,7 @@ input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  background: #fff;
+  background: var(--input-focus);
   border-color: var(--accent);
   box-shadow: 0 0 0 4px rgb(91 75 219 / 18%);
 }
@@ -779,7 +897,7 @@ input[type="radio"]:focus {
 fieldset {
   border-radius: var(--r-lg);
   padding: 14px;
-  background: rgb(255 255 255 / 40%);
+  background: var(--fill-soft);
   box-shadow: none;
 }
 .inline {
@@ -925,7 +1043,7 @@ details[open] > :not(summary) {
   display: grid;
   place-items: center;
   font: 700 1.25rem / 1 var(--font-display);
-  background: rgb(255 255 255 / 75%);
+  background: var(--fill-strong);
   border: 1px solid var(--glass-border);
   transition: transform 0.3s var(--spring);
 }
@@ -933,7 +1051,7 @@ details[open] > :not(summary) {
   transform: scale(1.06) rotate(-4deg);
 }
 .app-icon[class*="hue-"] {
-  color: #fff;
+  color: var(--on-accent);
   font-size: 1.05rem;
   border: none;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%);
@@ -1008,16 +1126,16 @@ details[open] > :not(summary) {
   transform: scaleY(1.25);
 }
 .beat.up {
-  background: #4ade80;
+  background: var(--beat-up);
 }
 .beat.down {
-  background: #f97066;
+  background: var(--beat-down);
 }
 .beat.pending {
-  background: #fdb022;
+  background: var(--beat-pending);
 }
 .beat.maintenance {
-  background: #60a5fa;
+  background: var(--beat-maintenance);
 }
 
 /* ---------- Tablet: navigation on its own row ---------- */
@@ -1040,7 +1158,7 @@ details[open] > :not(summary) {
   .topbar {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: rgb(255 255 255 / 78%);
+    background: var(--bar-solid);
     top: 8px;
     margin: 8px 8px 0;
     padding: 6px 6px 6px 14px;
@@ -1064,11 +1182,11 @@ details[open] > :not(summary) {
     gap: 2px;
     padding: 6px;
     border-radius: var(--r-xl);
-    background: rgb(255 255 255 / 68%);
+    background: var(--tabbar);
     -webkit-backdrop-filter: blur(16px) saturate(170%);
     backdrop-filter: blur(16px) saturate(170%);
-    border: 1px solid rgb(255 255 255 / 90%);
-    box-shadow: 0 12px 36px rgb(40 30 90 / 16%);
+    border: 1px solid var(--fill-border);
+    box-shadow: var(--shadow-high);
   }
   .nav-link {
     flex-direction: column;
@@ -1126,7 +1244,7 @@ details[open] > :not(summary) {
   .tile,
   .table-wrap,
   .mainnav {
-    background: rgb(255 255 255 / 90%);
+    background: var(--opaque);
   }
 }
 @media (prefers-reduced-motion: reduce) {

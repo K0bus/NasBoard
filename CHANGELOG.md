@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 — 2026-12-19
+
+- Mode sombre : même verre dépoli sur un fond indigo, couleurs de texte et de statut
+  éclaircies pour rester lisibles.
+- Le thème suit le réglage du système ; un bouton dans la barre du haut passe en
+  automatique, clair ou sombre (choix retenu par navigateur, appliqué avant l'affichage).
+
 ## 1.1.2 — 2026-12-19
 
 - Mobile : la barre « Préparer la suppression » ne garde que son bouton, sur toute la largeur.

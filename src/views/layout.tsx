@@ -8,24 +8,46 @@ const ICONS = {
   services: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01',
   orphans: 'M4 7h16M6 7v13h12V7M9 3h6M10 11v5M14 11v5',
   deletions: 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 8v4l3 2',
+  light:
+    'M12 3v2M12 19v2M5.6 5.6 7 7M17 17l1.4 1.4M3 12h2M19 12h2M5.6 18.4 7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8',
+  dark: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5',
+  auto: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 3v18M12 7h4M12 11h6M12 15h5',
   users:
     'M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 20v-1a4 4 0 0 0-3-3.9M15.5 4.1a3.5 3.5 0 0 1 0 6.8',
 } as const;
 
+function Icon({ name, class: cls }: { name: keyof typeof ICONS; class?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      class={cls}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+/** Cycles auto → light → dark; shown only once app.js has wired it. */
+function ThemeToggle() {
+  return (
+    <button type="button" class="link theme-toggle" hidden aria-label="Thème : automatique">
+      <Icon name="auto" class="i-auto" />
+      <Icon name="light" class="i-light" />
+      <Icon name="dark" class="i-dark" />
+    </button>
+  );
+}
+
 function NavLink({ href, icon, label }: { href: string; icon: keyof typeof ICONS; label: string }) {
   return (
     <a href={href} class="nav-link">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d={ICONS[icon]} />
-      </svg>
+      <Icon name={icon} />
       <span>{label}</span>
     </a>
   );
@@ -48,6 +70,7 @@ export function Layout({
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
           <meta name="theme-color" content="#f4f1ff" />
+          <script src={asset('theme.js')}></script>
           <title safe>{title}</title>
           <meta name="htmx-config" content='{"includeIndicatorStyles":false}' />
           <link rel="stylesheet" href={asset('app.css')} />
@@ -84,6 +107,7 @@ export function Layout({
                   )}
                 </nav>
                 <form class="session" method="post" action="/logout">
+                  <ThemeToggle />
                   <a class="account-link" href="/account" title="Mon compte">
                     <span class="avatar" aria-hidden="true" safe>
                       {user.username.slice(0, 1).toUpperCase()}
@@ -98,7 +122,7 @@ export function Layout({
                 </form>
               </>
             ) : (
-              ''
+              <ThemeToggle />
             )}
           </header>
           <main>{children}</main>

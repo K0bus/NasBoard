@@ -10,6 +10,25 @@
     if (current) link.setAttribute('aria-current', 'page');
   }
 
+  // Theme toggle: auto → light → dark (theme.js applies it).
+  const NEXT = { auto: 'light', light: 'dark', dark: 'auto' };
+  const LABEL = { auto: 'automatique', light: 'clair', dark: 'sombre' };
+  const theme = window.nasboardTheme;
+  for (const toggle of document.querySelectorAll('.theme-toggle')) {
+    if (!theme) break;
+    const label = () => {
+      const text = `Thème : ${LABEL[theme.read()]}`;
+      toggle.setAttribute('aria-label', text);
+      toggle.title = text;
+    };
+    label();
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => {
+      theme.set(NEXT[theme.read()]);
+      label();
+    });
+  }
+
   // Ripple from the pointer position on buttons and navigation links.
   const RIPPLE_TARGETS = '.button, .nav-link, button.link';
   document.addEventListener('pointerdown', (event) => {
