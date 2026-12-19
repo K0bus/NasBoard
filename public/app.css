@@ -1100,9 +1100,12 @@ details[open] > :not(summary) {
     font-size: 0.8rem;
     line-height: 1.35;
   }
+  /* The help text repeats what the button says; keep the bar to one line on phones. */
   .action-bar > span {
-    flex: 1 1 160px;
-    margin: 0;
+    display: none;
+  }
+  .action-bar .button {
+    flex: 1 1 auto;
   }
   .card {
     padding: 16px;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2 — 2026-12-19
+
+- Mobile : la barre « Préparer la suppression » ne garde que son bouton, sur toute la largeur.
+
 ## 1.1.1 — 2026-12-19
 
 - Tableaux : les chemins gardent une largeur lisible au lieu d'un caractère par ligne, le
