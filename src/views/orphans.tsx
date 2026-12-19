@@ -101,15 +101,18 @@ export function OrphansSummary(props: OrphansViewProps & { detailsLink?: boolean
 function TorrentTable({
   torrents,
   withFreeable,
+  selectable = false,
 }: {
   torrents: TorrentVerdict[];
   withFreeable: boolean;
+  selectable?: boolean;
 }) {
   return (
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
+            {selectable ? <th class="select" /> : ''}
             <th>Torrent</th>
             <th>Catégorie</th>
             <th>Tracker</th>
@@ -123,6 +126,18 @@ function TorrentTable({
         <tbody>
           {torrents.map((t) => (
             <tr>
+              {selectable ? (
+                <td class="select">
+                  <input
+                    type="checkbox"
+                    name="item"
+                    value={`torrent:${t.hash}`}
+                    aria-label={`Sélectionner ${t.name}`}
+                  />
+                </td>
+              ) : (
+                ''
+              )}
               <td>
                 <span safe>{t.name}</span>
                 {t.sharedWith.length > 0 ? (
@@ -188,12 +203,20 @@ function hostOf(url: string): string {
   }
 }
 
-function PathTable({ rows }: { rows: { path: string; size: number; extra?: string }[] }) {
+function PathTable({
+  rows,
+  select,
+}: {
+  rows: { path: string; size: number; extra?: string }[];
+  /** Checkbox value prefix ("media" / "stray"); "disabled" shows greyed boxes. */
+  select?: { kind: 'media' | 'stray'; disabled: boolean };
+}) {
   return (
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
+            {select ? <th class="select" /> : ''}
             <th>Chemin</th>
             <th class="num">Taille</th>
             <th></th>
@@ -202,6 +225,19 @@ function PathTable({ rows }: { rows: { path: string; size: number; extra?: strin
         <tbody>
           {rows.map((r) => (
             <tr>
+              {select ? (
+                <td class="select">
+                  <input
+                    type="checkbox"
+                    name="item"
+                    value={`${select.kind}:${r.path}`}
+                    disabled={select.disabled}
+                    aria-label={`Sélectionner ${r.path}`}
+                  />
+                </td>
+              ) : (
+                ''
+              )}
               <td>
                 <code safe>{r.path}</code>
               </td>
@@ -219,8 +255,13 @@ function PathTable({ rows }: { rows: { path: string; size: number; extra?: strin
   );
 }
 
-export function OrphansPage(props: OrphansViewProps & { user?: User }) {
+export function OrphansPage(
+  props: OrphansViewProps & { user?: User; canDeleteFiles?: boolean; trashDays?: number },
+) {
   const r = props.report;
+  const admin = props.canAdmin === true;
+  const fileSelect = (kind: 'media' | 'stray') =>
+    admin ? { kind, disabled: props.canDeleteFiles !== true } : undefined;
   const orphanTorrents = r?.torrents.filter((t) => t.status === 'orphan') ?? [];
   const pendingTorrents = r?.torrents.filter((t) => t.status === 'pending') ?? [];
   return (
@@ -230,7 +271,15 @@ export function OrphansPage(props: OrphansViewProps & { user?: User }) {
         <OrphansSummary {...props} />
       </section>
       {r ? (
-        <>
+        <form method="post" action="/deletions/preview">
+          {admin && props.canDeleteFiles !== true ? (
+            <p class="notice">
+              /data est monté en lecture seule : seuls les torrents peuvent être supprimés (par
+              qBittorrent). Pour les fichiers, montez /data en lecture-écriture.
+            </p>
+          ) : (
+            ''
+          )}
           <h2 class="section">Torrents orphelins ({n(orphanTorrents.length)})</h2>
           <p class="muted">
             Aucun de leurs fichiers n'est référencé par Radarr ou Sonarr (ni par chemin, ni par
@@ -238,7 +287,7 @@ export function OrphansPage(props: OrphansViewProps & { user?: User }) {
             toucher aux autres torrents ; un cross-seed ne libère rien tant que ses jumeaux restent.
           </p>
           {orphanTorrents.length > 0 ? (
-            <TorrentTable torrents={orphanTorrents} withFreeable={true} />
+            <TorrentTable torrents={orphanTorrents} withFreeable={true} selectable={admin} />
           ) : (
             <p>Aucun.</p>
           )}
@@ -250,6 +299,7 @@ export function OrphansPage(props: OrphansViewProps & { user?: User }) {
           </p>
           {r.mediaOrphans.length > 0 ? (
             <PathTable
+              select={fileSelect('media')}
               rows={r.mediaOrphans.map((m) => ({
                 path: m.path,
                 size: m.size,
@@ -267,6 +317,7 @@ export function OrphansPage(props: OrphansViewProps & { user?: User }) {
           </p>
           {r.strayFiles.length > 0 ? (
             <PathTable
+              select={fileSelect('stray')}
               rows={r.strayFiles.map((g) => ({
                 path: g.path,
                 size: g.size,
@@ -307,7 +358,20 @@ export function OrphansPage(props: OrphansViewProps & { user?: User }) {
             , {n(r.sources.torrents)} torrents, catégories *arr :{' '}
             {r.sources.managedCategories?.join(', ') ?? 'inconnues'}.
           </p>
-        </>
+          {admin ? (
+            <div class="action-bar">
+              <span class="muted">
+                Cochez des éléments puis préparez la suppression : un aperçu sera affiché avant
+                toute action.
+              </span>
+              <button type="submit" class="button danger">
+                Préparer la suppression…
+              </button>
+            </div>
+          ) : (
+            ''
+          )}
+        </form>
       ) : (
         ''
       )}

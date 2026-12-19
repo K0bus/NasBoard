@@ -495,3 +495,34 @@ textarea {
 .nowrap {
   white-space: nowrap;
 }
+.select {
+  width: 1.5rem;
+}
+.action-bar {
+  position: sticky;
+  bottom: 0;
+  margin-top: 1.5rem;
+  padding: 0.75rem 1rem;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.notice.warn {
+  color: var(--warning);
+}
+.big {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.warn-text {
+  color: var(--warning);
+}
+fieldset {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem;
+}

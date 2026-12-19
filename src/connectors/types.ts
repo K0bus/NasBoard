@@ -93,6 +93,8 @@ export interface TorrentFile {
 export interface TorrentClient extends StatusSource {
   listTorrents(): Promise<Torrent[]>;
   listFiles(hash: string): Promise<TorrentFile[]>;
+  /** Write operation: only called by the deletion service, on an admin's confirmed plan. */
+  deleteTorrents(hashes: string[], deleteFiles: boolean): Promise<void>;
 }
 
 export function worstHealth(levels: HealthLevel[]): HealthLevel {

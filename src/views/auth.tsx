@@ -132,6 +132,13 @@ const ACTION_LABEL: Record<string, string> = {
   'user.disable': 'compte désactivé',
   'user.enable': 'compte réactivé',
   'user.delete': 'compte supprimé',
+  delete: 'suppression',
+  'trash.restore': 'corbeille restaurée',
+  'trash.purge': 'corbeille vidée',
+  'app.create': 'app ajoutée',
+  'app.update': 'app modifiée',
+  'app.delete': 'app supprimée',
+  'app.import': 'apps importées',
 };
 
 export function UsersPage(props: {

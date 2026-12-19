@@ -39,6 +39,8 @@ const envSchema = z.object({
   // Sessions: absolute lifetime and idle timeout, in days.
   SESSION_TTL_DAYS: z.coerce.number().positive().default(30),
   SESSION_IDLE_DAYS: z.coerce.number().positive().default(7),
+  // Files deleted by NasBoard wait this many days in DATA_ROOT/.nasboard-trash (0 = unlink at once).
+  TRASH_DAYS: z.coerce.number().min(0).default(7),
 
   RADARR_URL: optionalUrl,
   RADARR_API_KEY: optionalString,
@@ -78,6 +80,7 @@ export interface Config {
   scan: { intervalMinutes: number; mediaDirs: string[]; torrentDirs: string[] };
   webhookToken?: string;
   session: { ttlDays: number; idleDays: number };
+  trashDays: number;
   radarr?: ApiKeyService;
   sonarr?: ApiKeyService;
   qbittorrent?: { url: string; username?: string; password?: string };
@@ -150,6 +153,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     },
     webhookToken: e.WEBHOOK_TOKEN,
     session: { ttlDays: e.SESSION_TTL_DAYS, idleDays: e.SESSION_IDLE_DAYS },
+    trashDays: e.TRASH_DAYS,
     radarr: apiKeyService('RADARR', e.RADARR_URL, e.RADARR_API_KEY),
     sonarr: apiKeyService('SONARR', e.SONARR_URL, e.SONARR_API_KEY),
     qbittorrent: qbit

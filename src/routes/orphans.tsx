@@ -9,6 +9,8 @@ export function registerOrphanRoutes(app: FastifyInstance, ctx: AppContext): voi
         {...ctx.orphans.latest()}
         status={ctx.orphans.status()}
         canAdmin={req.user?.role === 'admin'}
+        canDeleteFiles={req.user?.role === 'admin' ? await ctx.remover.writable() : false}
+        trashDays={ctx.config.trashDays}
         user={req.user}
       />
     );

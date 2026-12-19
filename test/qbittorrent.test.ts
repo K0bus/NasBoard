@@ -118,3 +118,40 @@ describe('QbittorrentClient', () => {
     expect(mapTorrentState('somethingNew')).toBe('other');
   });
 });
+
+describe('QbittorrentClient.deleteTorrents', () => {
+  const h1 = 'a'.repeat(40);
+  const h2 = 'B'.repeat(40);
+
+  it('posts the hashes and the data choice, logging in when needed', async () => {
+    const { calls } = mockFetch({
+      'POST /api/v2/auth/login': loginOk,
+      'POST /api/v2/torrents/delete': authed(() => new Response('', { status: 200 })),
+    });
+    const qb = new QbittorrentClient({ ...base, username: 'admin', password: 'pw' });
+    await qb.deleteTorrents([h1, h2], true);
+    const del = calls.filter((c) => c.url.pathname === '/api/v2/torrents/delete').at(-1);
+    expect(del?.body).toBe(`hashes=${h1}%7C${h2}&deleteFiles=true`);
+    expect(del?.headers.get('Origin')).toBe('http://gluetun:8080');
+    await qb.deleteTorrents([h1], false);
+    expect(calls.at(-1)?.body).toBe(`hashes=${h1}&deleteFiles=false`);
+  });
+
+  it('never sends "all" or a malformed hash, and does nothing for an empty list', async () => {
+    const { calls } = mockFetch({});
+    const qb = new QbittorrentClient({ ...base, username: 'admin', password: 'pw' });
+    await expect(qb.deleteTorrents(['all'], true)).rejects.toThrow('invalid torrent hash');
+    await expect(qb.deleteTorrents([`${h1}|all`], true)).rejects.toThrow('invalid');
+    await qb.deleteTorrents([], true);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('reports a failed deletion', async () => {
+    mockFetch({
+      'POST /api/v2/auth/login': loginOk,
+      'POST /api/v2/torrents/delete': authed(() => new Response('', { status: 500 })),
+    });
+    const qb = new QbittorrentClient({ ...base, username: 'admin', password: 'pw' });
+    await expect(qb.deleteTorrents([h1], true)).rejects.toThrow('HTTP 500');
+  });
+});

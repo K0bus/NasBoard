@@ -3,8 +3,8 @@
 Tableau de bord léger pour un homelab (Unraid en priorité) : état de Radarr, Sonarr, qBittorrent,
 Jellyfin, Seerr et Uptime Kuma, puis détection des fichiers et torrents orphelins.
 
-> État : **étapes 1 à 7** de la spécification (connecteurs en lecture seule, index des fichiers,
-> calcul des orphelins, comptes et rôles, page d'accueil).
+> État : **étapes 1 à 8** de la spécification (index des fichiers, calcul des orphelins, comptes et
+> rôles, page d'accueil, suppressions manuelles).
 > Pas encore d'authentification intégrée : à placer **derrière un proxy authentifiant**
 > (Authentik, Authelia…) et sans publier le port sur l'hôte.
 
@@ -97,6 +97,30 @@ apps réservées aux administrateurs, création depuis les moniteurs Kuma, impor
 (le réglage `applications` de Kboard est accepté). Seules les adresses `http(s)` sont admises.
 
 Le tableau de bord des services (*arr, qBittorrent, Jellyfin, index) est passé sur `/services`.
+
+## Suppressions
+
+Réservées aux administrateurs, jamais automatiques. Sur la page **Orphelins**, cochez des
+torrents orphelins, des fichiers médias orphelins ou des dossiers de fichiers sans torrent, puis
+**Préparer la suppression** :
+
+1. **Aperçu** : éléments, avertissements (cross-seed qui garde les données, copie dans
+   `data/media`, fichiers hors index) et espace libéré estimé, calculé par inode sur toute la
+   sélection, pour les deux modes : torrent **avec ses données** (défaut) ou torrent seul.
+2. **Confirmation** : taper `SUPPRIMER`. L'aperçu expire après 15 minutes et ne s'exécute
+   qu'une fois.
+3. **Revérification** : NasBoard rescanne les fichiers concernés et recalcule les orphelins ;
+   ce qui n'est plus orphelin (réimporté entre-temps, service injoignable…) est ignoré. Un
+   fichier modifié depuis le scan, un chemin hors des dossiers médias/torrents ou un dossier
+   parent en lien symbolique sont refusés.
+4. **Exécution** : les torrents sont retirés par qBittorrent (qui supprime lui-même ses
+   données, définitivement) ; les fichiers sont déplacés dans `DATA_ROOT/.nasboard-trash`,
+   restaurables depuis la page **Suppressions** et purgés après `TRASH_DAYS` jours (7 par
+   défaut, `0` = suppression immédiate). Les dossiers vidés sont retirés.
+5. **Journal** : qui, quand, chaque élément et son résultat (page **Suppressions**).
+
+Supprimer des torrents ne demande aucun droit d'écriture à NasBoard. Supprimer des fichiers
+demande de monter `/data` en lecture-écriture ; tant qu'il est en `:ro`, ces cases sont grisées.
 
 ## Comptes et rôles
 

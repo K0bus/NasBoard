@@ -5,8 +5,11 @@
 - Imports ESM avec extension `.js`. Vérifier avant de livrer : `pnpm lint && pnpm typecheck && pnpm test`.
 - **Échappement** : avec `@kitajs/html`, le texte dynamique n'est PAS échappé par défaut. Toute valeur
   venant d'un service (noms de torrents, messages…) passe par l'attribut `safe` ou `escapeHtml`.
-- **Lecture seule** : aucun connecteur ne modifie un service ; `/data` est monté en `:ro` tant que les
-  suppressions (étape 8) n'existent pas. Toute action destructive sera manuelle, réservée à l'admin, avec aperçu.
+- **Écritures** : les connecteurs sont en lecture seule, sauf `deleteTorrents` (qBittorrent), appelé
+  uniquement par `DeletionService` sur un plan prévisualisé et confirmé par un admin. Toute
+  suppression est manuelle, revérifiée juste avant d'agir (rescan + recalcul des orphelins) et
+  journalisée ; jamais d'action automatique. `/data` reste `:ro` par défaut : l'écriture n'est
+  nécessaire que pour supprimer des fichiers (corbeille `.nasboard-trash`, jamais indexée).
 - **Inodes** : sur Unraid (shfs) les inodes dépassent 2^53. Utiliser `fs.stat(p, { bigint: true })`
   et stocker `(dev, ino)` en TEXT. Les orphelins se calculent par inode (les cross-seed de `data/lnk`
   partagent l'inode des fichiers médias), pas par chemin.

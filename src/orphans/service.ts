@@ -34,6 +34,7 @@ const MAX_MISSING_RATIO = 0.2;
 export class OrphanService {
   private chain: Promise<unknown> = Promise.resolve();
   private pending = false;
+  private waiting: Promise<OrphanRun> | undefined;
   private running = false;
 
   constructor(
@@ -47,15 +48,20 @@ export class OrphanService {
     return { running: this.running, pending: this.pending };
   }
 
-  /** Queues a computation; requests made while one is waiting are merged into it. */
+  /**
+   * Queues a computation. Requests made while one is waiting are merged into it and get its
+   * result: a caller always sees a run that started after its request.
+   */
   request(reason: string): Promise<OrphanRun | undefined> {
-    if (this.pending) return this.chain as Promise<undefined>;
+    if (this.waiting) return this.waiting;
     this.pending = true;
     const task = async () => {
       this.pending = false;
+      this.waiting = undefined;
       return this.run(reason);
     };
     const next = this.chain.then(task, task);
+    this.waiting = next;
     this.chain = next.catch(() => undefined);
     return next;
   }

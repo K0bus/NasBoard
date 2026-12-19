@@ -34,7 +34,14 @@ export function Layout({
                   <a href="/">Accueil</a>
                   <a href="/services">Services</a>
                   <a href="/orphans">Orphelins</a>
-                  {user.role === 'admin' ? <a href="/users">Utilisateurs</a> : ''}
+                  {user.role === 'admin' ? (
+                    <>
+                      <a href="/deletions">Suppressions</a>
+                      <a href="/users">Utilisateurs</a>
+                    </>
+                  ) : (
+                    ''
+                  )}
                 </nav>
                 <form class="session" method="post" action="/logout">
                   <a class="account-link" href="/account" safe>

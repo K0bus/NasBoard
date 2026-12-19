@@ -41,6 +41,9 @@ export interface IndexStats {
   lastScan?: ScanResult;
 }
 
+/** Folder of DATA_ROOT where deleted files wait before being purged (never indexed). */
+export const TRASH_DIR_NAME = '.nasboard-trash';
+
 export interface FileIndexOptions {
   dataRoot: string;
   mediaDirs: string[];
@@ -311,6 +314,8 @@ export class FileIndex {
       }
       // d_type is not reliable on every filesystem: lstat each entry to know what it is.
       await mapLimit(names, this.concurrency, async (name) => {
+        // The deletion trash is not library or torrent data.
+        if (dir === this.dataRoot && name === TRASH_DIR_NAME) return;
         const path = join(dir, name);
         try {
           const entry = await this.statEntry(path);

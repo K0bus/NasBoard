@@ -9,6 +9,8 @@ import { SessionStore } from './auth/sessions.js';
 import { UserStore } from './auth/users.js';
 import type { Config } from './config.js';
 import type { Db } from './db/index.js';
+import { DeletionService } from './deletions/service.js';
+import { FileRemover } from './deletions/trash.js';
 import { FileIndex } from './index/file-index.js';
 import { ScanQueue } from './index/scan-queue.js';
 import { OrphanService } from './orphans/service.js';
@@ -39,6 +41,8 @@ export interface AppContext {
   audit: AuditLog;
   apps: AppStore;
   kumaCache: KumaCache;
+  remover: FileRemover;
+  deletions: DeletionService;
 }
 
 declare module 'fastify' {
@@ -101,6 +105,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const users = new UserStore(db);
   const sessions = new SessionStore(db, users, config.session);
   const audit = new AuditLog(db);
+  const remover = new FileRemover(
+    fileIndex.dataRoot,
+    [...fileIndex.rootsOf('media'), ...fileIndex.rootsOf('torrents')],
+    config.trashDays,
+  );
+  const deletions = new DeletionService(db, {
+    index: fileIndex,
+    scanQueue,
+    orphans,
+    torrentClient: registry.torrentClient,
+    remover,
+    audit,
+    log: app.log,
+  });
   const ctx: AppContext = {
     config,
     db,
@@ -114,6 +132,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     audit,
     apps: new AppStore(db),
     kumaCache: new KumaCache(registry.kuma),
+    remover,
+    deletions,
   };
   app.decorate('nasboard', ctx);
 
@@ -130,8 +150,25 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const purge = setInterval(() => sessions.purgeExpired(), 3_600_000);
   purge.unref();
 
+  const purgeTrash = async () => {
+    if (config.trashDays === 0 || !(await remover.writable())) return;
+    try {
+      const purged = await remover.purgeExpired();
+      if (purged.length > 0) {
+        app.log.info({ batches: purged }, 'trash purged');
+        audit.record('trash.purge', { username: 'system', detail: purged.join(', ') });
+      }
+    } catch (err) {
+      app.log.error({ err: (err as Error).message }, 'trash purge failed');
+    }
+  };
+  let trashTimer: NodeJS.Timeout | undefined;
+
   if (deps.startPolling !== false) {
     app.addHook('onReady', async () => {
+      void purgeTrash();
+      trashTimer = setInterval(() => void purgeTrash(), 6 * 3_600_000);
+      trashTimer.unref();
       poller.start();
       scanQueue.start();
       // Without a startup scan, compute once from the existing index.
@@ -142,6 +179,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   }
   app.addHook('onClose', async () => {
     clearInterval(purge);
+    clearInterval(trashTimer);
+    await deletions.idle(); // never stop in the middle of a deletion
     poller.stop();
     scanQueue.stop();
     await scanQueue.idle(); // never close the database under a running scan

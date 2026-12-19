@@ -5,6 +5,7 @@ import { registerOrphansApi } from './api/orphans-api.js';
 import { registerStatusApi } from './api/status.js';
 import { registerAuthRoutes } from './auth.js';
 import { registerDashboardRoutes } from './dashboard.js';
+import { registerDeletionRoutes } from './deletions.js';
 import { registerHealthRoutes } from './health.js';
 import { registerHomeRoutes } from './home.js';
 import { registerOrphanRoutes } from './orphans.js';
@@ -20,4 +21,5 @@ export function registerRoutes(app: FastifyInstance, ctx: AppContext): void {
   registerHomeRoutes(app, ctx);
   registerDashboardRoutes(app, ctx);
   registerOrphanRoutes(app, ctx);
+  registerDeletionRoutes(app, ctx);
 }

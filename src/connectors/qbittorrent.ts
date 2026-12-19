@@ -137,6 +137,44 @@ export class QbittorrentClient implements TorrentClient {
     }
   }
 
+  /** POSTs a form, with the same login/relogin handling as reads. */
+  private async post(path: string, form: Record<string, string>): Promise<void> {
+    const doPost = () =>
+      this.http.text(path, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'text/plain',
+          ...(this.cookie ? { Cookie: this.cookie } : {}),
+        },
+        body: new URLSearchParams(form),
+      });
+    try {
+      await doPost();
+    } catch (err) {
+      if (!(err instanceof ConnectorError) || err.status !== 403) throw err;
+      this.cookie = undefined;
+      await this.ensureLogin();
+      await doPost();
+    }
+  }
+
+  /**
+   * The only write NasBoard makes to qBittorrent, always on an explicit admin request: removes
+   * torrents, with their data (deleted by qBittorrent itself) or without.
+   */
+  async deleteTorrents(hashes: string[], deleteFiles: boolean): Promise<void> {
+    if (hashes.length === 0) return;
+    if (hashes.some((h) => !/^[0-9a-fA-F]{40}$|^[0-9a-fA-F]{64}$/.test(h))) {
+      // Never send "all" or anything that is not a plain info hash.
+      throw new ConnectorError('qbittorrent', 'refusing to delete: invalid torrent hash');
+    }
+    await this.post('/api/v2/torrents/delete', {
+      hashes: hashes.join('|'),
+      deleteFiles: deleteFiles ? 'true' : 'false',
+    });
+  }
+
   async version(): Promise<string> {
     // qBittorrent answers "v5.2.1": drop the prefix so every service reports bare versions.
     return (await this.call<string>('/api/v2/app/version', {}, true)).trim().replace(/^v/, '');

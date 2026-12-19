@@ -105,6 +105,8 @@ export interface StrayGroup {
   path: string;
   files: number;
   size: number;
+  /** The stray files themselves, for the deletion preview. */
+  paths: string[];
 }
 
 export interface OrphanReport {
@@ -279,9 +281,10 @@ export function computeOrphans(input: OrphanInput): OrphanReport {
   for (const e of index.listArea('torrents')) {
     if (torrentPaths.has(e.path) || isReferenced(e) || torrentsByInode.has(key(e))) continue;
     const group = strayGroupOf(e.path, roots);
-    const g = strayByGroup.get(group) ?? { path: group, files: 0, size: 0 };
+    const g = strayByGroup.get(group) ?? { path: group, files: 0, size: 0, paths: [] };
     g.files++;
     g.size += e.size;
+    g.paths.push(e.path);
     strayByGroup.set(group, g);
   }
   const strayFiles = [...strayByGroup.values()].sort((a, b) => b.size - a.size);

@@ -93,6 +93,12 @@ export class ScanQueue {
     });
   }
 
+  /** Rescans `paths` as soon as the queue is free, without the debounce window. */
+  scanNow(paths: string[], reason: string): Promise<ScanResult | undefined> {
+    if (paths.length === 0) return Promise.resolve(undefined);
+    return this.enqueue(() => this.run('targeted', () => this.index.scan(paths, reason)));
+  }
+
   /** Queues a rescan of `paths`; resolves once the (merged) scan has run. */
   requestPaths(paths: string[], reason: string): Promise<ScanResult | undefined> {
     for (const p of paths) this.pendingPaths.set(p, reason);

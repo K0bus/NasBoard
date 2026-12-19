@@ -197,6 +197,7 @@ describe('computeOrphans', () => {
         path: p('torrents/game/Some Game'),
         files: 2,
         size: 'game-installer'.length + 'more'.length,
+        paths: [p('torrents/game/Some Game/data.bin'), p('torrents/game/Some Game/setup.bin')],
       },
     ]);
   });
