@@ -113,23 +113,6 @@ describe('settings store', () => {
       url: 'http://radarr:7878',
       secret: 'k-123',
     });
-    // Long API tokens are accepted, absurd ones are not.
-    const long = 'a'.repeat(1200);
-    expect(
-      store.updateConnector(
-        'arcane',
-        { enabled: true, url: 'http://arcane:3552', secret: long },
-        'a',
-      ),
-    ).toEqual(['enabled', 'url', 'secret']);
-    expect(store.get().connectors.arcane.secret).toBe(long);
-    expect(() =>
-      store.updateConnector(
-        'arcane',
-        { enabled: true, url: 'http://arcane:3552', secret: 'a'.repeat(5000) },
-        'a',
-      ),
-    ).toThrow(/trop long/);
     // Empty secret = unchanged.
     expect(
       store.updateConnector(

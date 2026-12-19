@@ -37,7 +37,6 @@ export interface ConnectorInput {
 
 const IMPORTED_KEY = 'meta.imported';
 const secretKey = (id: ConnectorId) => `connector.${id}.secret`;
-const MAX_SECRET_LENGTH = 4096;
 const WEBHOOK_KEY = 'webhook.token';
 
 interface Logger {
@@ -208,9 +207,8 @@ export class SettingsStore {
       secretUnreadable: !input.clearSecret && !typed && current.secretUnreadable,
     };
     const kind = CONNECTOR_KIND[id];
-    // Some API keys are long tokens (Arcane's run past 500 characters).
-    if (kind !== 'statusPage' && secret && secret.length > MAX_SECRET_LENGTH) {
-      throw new SettingsError(`Secret trop long (${MAX_SECRET_LENGTH} caractères maximum).`);
+    if (kind !== 'statusPage' && secret && secret.length > 500) {
+      throw new SettingsError('Secret trop long (500 caractères maximum).');
     }
     if (next.enabled) {
       if (!next.url) throw new SettingsError('Adresse requise pour activer le connecteur.');
