@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 — 2026-12-19
+
+- Tableaux : les chemins gardent une largeur lisible au lieu d'un caractère par ligne, le
+  détail du journal des suppressions passe en petit corps.
+- Mobile : barre d'action « Préparer la suppression » plus compacte.
+
 ## 1.1.0 — 2026-12-19
 
 Nouvelle interface « verre dépoli ».

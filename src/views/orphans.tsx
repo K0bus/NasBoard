@@ -244,7 +244,7 @@ function PathTable({
               <td class="num" safe>
                 {formatBytes(r.size)}
               </td>
-              <td class="muted" safe>
+              <td class="muted nowrap" safe>
                 {r.extra ?? ''}
               </td>
             </tr>

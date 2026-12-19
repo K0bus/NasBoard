@@ -164,7 +164,7 @@ export function ResultsTable({ results }: { results: ItemResult[] }) {
               <td class="num" safe>
                 {formatBytes(r.bytes)}
               </td>
-              <td class="muted" safe>
+              <td class="muted detail" safe>
                 {[
                   r.mode === 'with-data'
                     ? 'avec données'

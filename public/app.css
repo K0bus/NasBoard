@@ -684,6 +684,19 @@ tr.disabled td {
 .select {
   width: 2.5rem;
 }
+/* Long paths wrap anywhere, but keep a readable width instead of one character per line. */
+.table-wrap td:has(> code) {
+  min-width: 16rem;
+}
+td code {
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+td.detail {
+  min-width: 18rem;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
 
 /* ---------- Forms ---------- */
 .form {
@@ -1082,6 +1095,14 @@ details[open] > :not(summary) {
   }
   .action-bar {
     bottom: calc(92px + env(safe-area-inset-bottom));
+    padding: 10px 12px;
+    gap: 8px;
+    font-size: 0.8rem;
+    line-height: 1.35;
+  }
+  .action-bar > span {
+    flex: 1 1 160px;
+    margin: 0;
   }
   .card {
     padding: 16px;
