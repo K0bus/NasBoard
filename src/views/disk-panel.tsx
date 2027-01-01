@@ -13,7 +13,7 @@ const percent = (part: number, total: number) => (total > 0 ? Math.round((part /
 
 function BackupLine({ backups }: { backups: NonNullable<DiskPanelProps['backups']> }) {
   if (!backups.enabled) {
-    return <p class="muted">Sauvegardes de la base : désactivées (BACKUP_KEEP_DAYS=0).</p>;
+    return <p class="muted">Sauvegardes de la base : désactivées (Administration › Général).</p>;
   }
   if (backups.error) {
     return (
@@ -38,6 +38,9 @@ export function DiskPanel({ disk, diskError, backups }: DiskPanelProps) {
     <article class="card disk-card">
       <header>
         <h2>Espace disque</h2>
+        <a class="button small" href="/services/history">
+          Historique
+        </a>
       </header>
       {disk ? (
         <>

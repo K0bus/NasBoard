@@ -10,6 +10,8 @@
   suppression est manuelle, revérifiée juste avant d'agir (rescan + recalcul des orphelins) et
   journalisée ; jamais d'action automatique. `/data` reste `:ro` par défaut : l'écriture n'est
   nécessaire que pour supprimer des fichiers (corbeille `.nasboard-trash`, jamais indexée).
+- **Alertes** (`src/alerts`) : elles informent, sans jamais déclencher d'action. Une donnée illisible laisse
+  l'alerte en l'état (ni confirmée, ni résolue). L'URL d'un webhook Discord est un secret.
 - **Inodes** : sur Unraid (shfs) les inodes dépassent 2^53. Utiliser `fs.stat(p, { bigint: true })`
   et stocker `(dev, ino)` en TEXT. Les orphelins se calculent par inode (les cross-seed de `data/lnk`
   partagent l'inode des fichiers médias), pas par chemin.

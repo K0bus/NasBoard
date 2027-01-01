@@ -1,3 +1,4 @@
+import type { NotifierKind, NotifierSettings } from '../alerts/notifier.js';
 import type { Db } from '../db/index.js';
 import type { SeedRule } from '../orphans/policy.js';
 import { open, SecretError, seal } from './crypto.js';
@@ -7,8 +8,10 @@ import {
   type ConnectorId,
   type ConnectorSettings,
   connectorSchema,
+  DISCORD_WEBHOOK,
   defaultSection,
   issuesText,
+  notifierSchema,
   SECTION_NAMES,
   type SectionName,
   type SectionValues,
@@ -23,7 +26,7 @@ export interface SeedRuleRow extends SeedRule {
   position: number;
 }
 
-export type ChangeKind = SectionName | 'connectors' | 'webhook' | 'seedRules';
+export type ChangeKind = SectionName | 'connectors' | 'webhook' | 'seedRules' | 'notifier';
 
 export interface ConnectorInput {
   enabled?: boolean;
@@ -35,6 +38,16 @@ export interface ConnectorInput {
   clearSecret?: boolean;
 }
 
+export interface NotifierInput {
+  kind?: string;
+  url?: string;
+  /** New secret; empty or undefined keeps the stored one (same kind of channel only). */
+  secret?: string;
+  clearSecret?: boolean;
+}
+
+const NOTIFIER_KEY = 'notifier';
+const NOTIFIER_SECRET_KEY = 'notifier.secret';
 const IMPORTED_KEY = 'meta.imported';
 const secretKey = (id: ConnectorId) => `connector.${id}.secret`;
 const WEBHOOK_KEY = 'webhook.token';
@@ -158,6 +171,7 @@ export class SettingsStore {
       webhookToken: this.readSecret(WEBHOOK_KEY).value,
       connectors,
       seedRules: this.seedRules().map(({ match, ratio, days }) => ({ match, ratio, days })),
+      notifier: this.notifier(),
     };
   }
 
@@ -244,6 +258,65 @@ export class SettingsStore {
       if (secretChanged) this.writeSecret(secretKey(id), next.secret, by);
     });
     this.emit('connectors');
+    return changed;
+  }
+
+  // --- alert channel ------------------------------------------------------------------------
+
+  private notifier(): NotifierSettings {
+    const raw = this.readRaw(NOTIFIER_KEY);
+    const base = raw ? notifierSchema.safeParse(JSON.parse(raw.value)) : undefined;
+    const secret = this.readSecret(NOTIFIER_SECRET_KEY);
+    return {
+      ...(base?.success ? base.data : { kind: 'none' as NotifierKind }),
+      secret: secret.value,
+      secretUnreadable: secret.unreadable,
+    };
+  }
+
+  /** The channel after `input`, validated; nothing is stored. */
+  previewNotifier(input: NotifierInput): NotifierSettings {
+    const parsed = notifierSchema.safeParse({ kind: input.kind, url: input.url });
+    if (!parsed.success) throw new SettingsError(issuesText(parsed.error));
+    const { kind } = parsed.data;
+    let { url } = parsed.data;
+    if (kind === 'none') return { kind };
+    const current = this.notifier();
+    const typed = input.secret?.trim() || undefined;
+    // A Discord webhook must never end up sent to ntfy as a token: one secret per kind.
+    const kept = current.kind === kind && !input.clearSecret ? current.secret : undefined;
+    const secret = typed ?? kept;
+    if (secret && secret.length > 500) {
+      throw new SettingsError('Secret trop long (500 caractères maximum).');
+    }
+    if (kind === 'discord') {
+      url = undefined;
+      if (!secret) throw new SettingsError('Adresse du webhook Discord requise.');
+      if (!DISCORD_WEBHOOK.test(secret)) {
+        throw new SettingsError('Webhook Discord : https://discord.com/api/webhooks/… attendu.');
+      }
+    } else {
+      if (!url) throw new SettingsError('Adresse requise.');
+      if (kind === 'ntfy' && new URL(url).pathname === '/') {
+        throw new SettingsError('ntfy : ajoutez le sujet à l’adresse (https://ntfy.sh/mon-sujet).');
+      }
+      if (kind === 'gotify' && !secret) throw new SettingsError('Jeton d’application requis.');
+    }
+    return { kind, url, secret };
+  }
+
+  updateNotifier(input: NotifierInput, by: string): string[] {
+    const before = this.notifier();
+    const next = this.previewNotifier(input);
+    const changed = (['kind', 'url', 'secret'] as const).filter(
+      (k) => before[k] !== next[k],
+    ) as string[];
+    if (changed.length === 0 && !before.secretUnreadable) return [];
+    this.transaction(() => {
+      this.writeRaw(NOTIFIER_KEY, JSON.stringify({ kind: next.kind, url: next.url }), false, by);
+      this.writeSecret(NOTIFIER_SECRET_KEY, next.secret, by);
+    });
+    this.emit('notifier');
     return changed;
   }
 

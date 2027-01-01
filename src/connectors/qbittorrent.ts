@@ -26,7 +26,15 @@ interface QbTorrent {
   category: string;
   tags: string;
   tracker: string;
+  dlspeed?: number;
+  upspeed?: number;
+  /** Seconds; 8640000 stands for "unknown". */
+  eta?: number;
+  /** Unix time; 0 or -1 when the torrent never exchanged data. */
+  last_activity?: number;
 }
+
+const ETA_UNKNOWN = 8_640_000;
 
 interface QbFile {
   name: string;
@@ -202,6 +210,13 @@ export class QbittorrentClient implements TorrentClient {
             .filter(Boolean)
         : [],
       tracker: t.tracker,
+      downloadSpeed: t.dlspeed ?? 0,
+      uploadSpeed: t.upspeed ?? 0,
+      etaSeconds: t.eta !== undefined && t.eta >= 0 && t.eta < ETA_UNKNOWN ? t.eta : undefined,
+      lastActivity:
+        t.last_activity !== undefined && t.last_activity > 0
+          ? new Date(t.last_activity * 1000).toISOString()
+          : undefined,
     }));
   }
 

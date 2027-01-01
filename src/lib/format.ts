@@ -7,6 +7,21 @@ export function formatBytes(bytes: number): string {
   return `${value.toLocaleString('fr-FR', { maximumFractionDigits: value < 10 ? 1 : 0 })} ${UNITS[i]}`;
 }
 
+/** Two decimals at most, for values compared with each other: "12,25 To", not "12 To". */
+export function formatPreciseBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 o';
+  const i = Math.min(UNITS.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  const value = bytes / 1024 ** i;
+  return `${value.toLocaleString('fr-FR', { maximumFractionDigits: value < 100 ? 2 : 0 })} ${UNITS[i]}`;
+}
+
+/** "12 jours", "4 mois", "2 ans". */
+export function formatDays(days: number): string {
+  if (days < 60) return `${days} jour${days > 1 ? 's' : ''}`;
+  if (days < 730) return `${Math.round(days / 30.4)} mois`;
+  return `${Math.round(days / 365)} ans`;
+}
+
 export function formatSpeed(bytesPerSecond: number): string {
   return `${formatBytes(bytesPerSecond)}/s`;
 }

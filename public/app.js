@@ -206,6 +206,94 @@
     apply();
   }
 
+  // Curves: crosshair and value under the pointer, or with the arrow keys.
+  const chartDate = new Intl.DateTimeFormat('fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const chartBytes = (bytes) => {
+    const units = ['o', 'Ko', 'Mo', 'Go', 'To', 'Po'];
+    let value = bytes;
+    let i = 0;
+    for (; value >= 1024 && i < units.length - 1; i++) value /= 1024;
+    const digits = value < 100 ? 2 : 0;
+    return `${value.toLocaleString('fr-FR', { maximumFractionDigits: digits })} ${units[i]}`;
+  };
+  for (const plot of document.querySelectorAll('.chart-plot[data-points]')) {
+    const points = JSON.parse(plot.dataset.points);
+    const low = Number(plot.dataset.low);
+    const high = Number(plot.dataset.high);
+    const [start] = points[0];
+    const [end] = points[points.length - 1];
+    const make = (className) => {
+      const el = document.createElement('div');
+      el.className = className;
+      el.hidden = true;
+      plot.append(el);
+      return el;
+    };
+    const cross = make('chart-cross');
+    const dot = make('chart-dot');
+    const tip = make('chart-tip');
+    const value = document.createElement('strong');
+    const date = document.createElement('span');
+    tip.append(value, date);
+    let current = points.length - 1;
+
+    const show = (index) => {
+      current = Math.max(0, Math.min(points.length - 1, index));
+      const [x, y] = points[current];
+      const left = ((x - start) / (end - start)) * 100;
+      cross.style.left = `${left}%`;
+      dot.style.left = `${left}%`;
+      dot.style.top = `${100 - ((y - low) / (high - low)) * 100}%`;
+      value.textContent = chartBytes(y);
+      date.textContent = chartDate.format(x);
+      for (const el of [cross, dot, tip]) el.hidden = false;
+      // Beside the crosshair, on whichever side has room.
+      tip.style.left = left < 50 ? `calc(${left}% + 12px)` : 'auto';
+      tip.style.right = left < 50 ? 'auto' : `calc(${100 - left}% + 12px)`;
+      plot.setAttribute('aria-valuenow', String(current));
+      plot.setAttribute('aria-valuetext', `${value.textContent}, ${date.textContent}`);
+    };
+    const hide = () => {
+      for (const el of [cross, dot, tip]) el.hidden = true;
+    };
+    const nearest = (clientX) => {
+      const rect = plot.getBoundingClientRect();
+      const at = start + ((clientX - rect.left) / rect.width) * (end - start);
+      let best = 0;
+      points.forEach(([x], i) => {
+        if (Math.abs(x - at) < Math.abs(points[best][0] - at)) best = i;
+      });
+      return best;
+    };
+    plot.tabIndex = 0;
+    plot.setAttribute('role', 'slider');
+    plot.setAttribute('aria-label', `${plot.dataset.chart} : parcourir les mesures`);
+    plot.setAttribute('aria-valuemin', '0');
+    plot.setAttribute('aria-valuemax', String(points.length - 1));
+    plot.setAttribute('aria-valuenow', String(current));
+    plot.addEventListener('pointermove', (event) => show(nearest(event.clientX)));
+    plot.addEventListener('pointerdown', (event) => show(nearest(event.clientX)));
+    plot.addEventListener('pointerleave', hide);
+    plot.addEventListener('focus', () => show(current));
+    plot.addEventListener('blur', hide);
+    plot.addEventListener('keydown', (event) => {
+      const target = {
+        ArrowLeft: current - 1,
+        ArrowRight: current + 1,
+        Home: 0,
+        End: points.length - 1,
+      }[event.key];
+      if (target === undefined) return;
+      event.preventDefault();
+      show(target);
+    });
+  }
+
   // Selects that apply at once (journal filter); the submit button stays for no-JS.
   for (const select of document.querySelectorAll('select[data-autosubmit]')) {
     select.addEventListener('change', () => select.form?.requestSubmit());

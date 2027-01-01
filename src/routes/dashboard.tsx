@@ -37,6 +37,7 @@ export function registerDashboardRoutes(app: FastifyInstance, ctx: AppContext): 
         index={{ stats: ctx.fileIndex.stats(), queue: ctx.scanQueue.status(), canAdmin }}
         disk={await diskPanelProps(ctx, canAdmin)}
         orphans={{ ...ctx.orphans.latest(), status: ctx.orphans.status(), canAdmin }}
+        alertCount={canAdmin ? ctx.alerts.active().length : 0}
         user={req.user}
       />
     );

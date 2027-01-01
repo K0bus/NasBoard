@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { NotifierSettings } from '../alerts/notifier.js';
 import type { SeedRule } from '../orphans/policy.js';
 
 export interface PathMapping {
@@ -180,6 +181,19 @@ export const sectionSchemas = {
       z.string().max(64, 'Tag : 64 caractères maximum').default('keep'),
     ),
   }),
+  /** What raises an alert. Nothing is sent until a channel is chosen (notifier). */
+  alerts: z.object({
+    services: z.boolean().default(true),
+    serviceMinutes: int(0, 1440, 10, 'Délai avant alerte'),
+    /** 0 disables the rule. */
+    diskPercent: int(0, 99, 90, 'Disque'),
+    jobs: z.boolean().default(true),
+    containers: z.boolean().default(true),
+    stuck: z.boolean().default(true),
+    stuckHours: int(1, 720, 24, 'Torrent bloqué'),
+    /** 0 disables the rule. */
+    orphanGb: int(0, 1_000_000, 0, 'Orphelins'),
+  }),
 };
 
 export type SectionName = keyof typeof sectionSchemas;
@@ -199,6 +213,14 @@ export const connectorSchema = z.object({
       .optional(),
   ),
 });
+
+export const notifierSchema = z.object({
+  kind: z.enum(['none', 'ntfy', 'gotify', 'discord'], 'Canal inconnu.').default('none'),
+  url: urlField,
+});
+
+export const DISCORD_WEBHOOK =
+  /^https:\/\/(?:[a-z]+\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
 
 export const seedRuleSchema = z
   .object({
@@ -231,6 +253,7 @@ export interface Settings extends SectionValues {
   webhookToken?: string;
   connectors: Record<ConnectorId, ConnectorSettings>;
   seedRules: SeedRule[];
+  notifier: NotifierSettings;
 }
 
 /** Connectors usable by the registry: enabled, with a URL and what they need. */

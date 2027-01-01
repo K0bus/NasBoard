@@ -31,7 +31,7 @@ servi en HTTPS, ce qui active le cookie `Secure`.
 
 ### Secrets et clé maître
 
-Les clés API, le mot de passe qBittorrent et le jeton des webhooks sont chiffrés en base
+Les clés API, le mot de passe qBittorrent, le jeton des webhooks et le secret des alertes sont chiffrés en base
 (AES-256-GCM). Ni une copie de la base ni une sauvegarde ne les révèle sans la clé maître.
 L'interface ne les réaffiche jamais.
 
@@ -112,6 +112,36 @@ calcule les médias orphelins mais ne dit rien des fichiers de torrents (voir
 
 Ces réglages et la liste « Garder » (page Orphelins) s'appliquent tout de suite, sans recalcul.
 Ils sont revérifiés juste avant chaque suppression.
+
+### Alertes
+
+**Canal d'envoi.** « Envoyer un test » essaie les valeurs du formulaire sans les enregistrer. Le
+secret est chiffré en base, comme ceux des connecteurs.
+
+| Service | Adresse | Secret |
+|---|---|---|
+| ntfy | Adresse du sujet (`https://ntfy.sh/mon-sujet`). Sur ntfy.sh, qui connaît le sujet lit les messages : choisir un nom difficile à deviner. | Jeton d'accès, facultatif. |
+| Gotify | Adresse du serveur. | Jeton d'application. |
+| Discord | — | Adresse complète du webhook. |
+
+Les messages contiennent des noms de torrents, de conteneurs et de services : un canal public ou
+hébergé ailleurs les voit passer.
+
+**Règles**, vérifiées chaque minute :
+
+| Règle | Défaut | Détail |
+|---|---|---|
+| Service injoignable | 10 min | Durée de panne avant d'alerter. |
+| Conteneur en erreur | activée | Après 10 min. Demande le connecteur Arcane. |
+| Scan, orphelins, sauvegarde | activée | Calcul des orphelins : après 90 min d'échec. Sauvegarde : plus de copie depuis 2 jours. |
+| Téléchargement ou import coincé | activée, 24 h | Alerte après 30 min. Les heures sans données servent aussi à la page Activité. |
+| Disque plein | 90 % | `0` : désactivée. |
+| Orphelins | `0` Go | `0` : désactivée. |
+
+Un message part au début du problème et un autre à la fin ; les problèmes simultanés sont
+regroupés. Si l'envoi échoue, il est retenté toutes les cinq minutes et la page le signale.
+NasBoard ne peut pas prévenir de sa propre panne, ni de celle du NAS : gardez pour cela une
+surveillance extérieure.
 
 ### Utilisateurs, Applications, Journal
 

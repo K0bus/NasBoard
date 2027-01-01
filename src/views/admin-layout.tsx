@@ -2,12 +2,14 @@ import type { Children } from '@kitajs/html';
 import type { User } from '../auth/users.js';
 import { Layout } from './layout.js';
 
-export type AdminTab = 'general' | 'connectors' | 'orphans' | 'users' | 'apps' | 'journal';
+export type AdminTab =
+  'general' | 'connectors' | 'orphans' | 'alerts' | 'users' | 'apps' | 'journal';
 
 const TABS: { id: AdminTab; href: string; label: string }[] = [
   { id: 'general', href: '/admin/general', label: 'Général' },
   { id: 'connectors', href: '/admin/connectors', label: 'Connecteurs' },
   { id: 'orphans', href: '/admin/orphans', label: 'Orphelins' },
+  { id: 'alerts', href: '/admin/alerts', label: 'Alertes' },
   { id: 'users', href: '/admin/users', label: 'Utilisateurs' },
   { id: 'apps', href: '/admin/apps', label: 'Applications' },
   { id: 'journal', href: '/admin/journal', label: 'Journal' },

@@ -10,6 +10,7 @@ export function DashboardPage({
   index,
   disk,
   orphans,
+  alertCount,
   user,
   ...props
 }: {
@@ -18,11 +19,21 @@ export function DashboardPage({
   index: IndexPanelProps;
   disk: DiskPanelProps;
   orphans: OrphansViewProps;
+  /** Open alerts, for admins. */
+  alertCount: number;
   user?: User;
 }) {
   return (
     <Layout title="Services — NasBoard" user={user}>
       <h1>Services</h1>
+      {alertCount > 0 ? (
+        <p class="notice warn">
+          {alertCount} alerte{alertCount > 1 ? 's' : ''} en cours.{' '}
+          <a href="/admin/alerts">Voir les alertes</a>
+        </p>
+      ) : (
+        ''
+      )}
       <section
         class="grid"
         hx-get="/fragments/status"

@@ -2,6 +2,9 @@ import { join } from 'node:path';
 import formbody from '@fastify/formbody';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { sendNotification } from './alerts/notifier.js';
+import { observe, orphanBytes } from './alerts/observe.js';
+import { AlertService } from './alerts/service.js';
 import { AppStore } from './apps/store.js';
 import { AuditLog } from './auth/audit.js';
 import { registerAuth } from './auth/plugin.js';
@@ -12,11 +15,14 @@ import { DbBackup } from './db/backup.js';
 import type { Db } from './db/index.js';
 import { DeletionService } from './deletions/service.js';
 import { FileRemover } from './deletions/trash.js';
+import { HistoryStore } from './history/store.js';
 import { FileIndex } from './index/file-index.js';
 import { ScanQueue } from './index/scan-queue.js';
+import { diskUsage } from './lib/disk.js';
 import { KeepStore } from './orphans/keeps.js';
 import { OrphanService } from './orphans/service.js';
 import { registerRoutes } from './routes/index.js';
+import { ActivityCache } from './services/activity-cache.js';
 import { ContainersCache } from './services/containers-cache.js';
 import { KumaCache } from './services/kuma-cache.js';
 import { createRegistry, type Registry } from './services/registry.js';
@@ -57,9 +63,12 @@ export interface AppContext {
   apps: AppStore;
   kumaCache: KumaCache;
   containersCache: ContainersCache;
+  activityCache: ActivityCache;
   remover: FileRemover;
   deletions: DeletionService;
   backups: DbBackup;
+  history: HistoryStore;
+  alerts: AlertService;
 }
 
 declare module 'fastify' {
@@ -160,7 +169,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     dir: config.backupDir,
     keepDays: config.dbPath === ':memory:' ? 0 : initial.retention.backupKeepDays,
   };
-  const ctx: AppContext = {
+  const sources: Omit<AppContext, 'alerts'> = {
     config,
     db,
     settings,
@@ -176,10 +185,23 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     apps: new AppStore(db),
     kumaCache: new KumaCache(() => registry.kuma),
     containersCache: new ContainersCache(() => registry.arcane),
+    activityCache: new ActivityCache(registry),
     remover,
     deletions,
     backups: new DbBackup(db, backupOptions, app.log),
+    history: new HistoryStore(db, {
+      disk: () => diskUsage(config.dataRoot),
+      orphanBytes: () => orphanBytes({ orphans }),
+    }),
   };
+  const alerts = new AlertService(db, {
+    rules: () => settings.get().alerts,
+    notifier: () => settings.get().notifier,
+    observe: (rules) => observe(sources, rules),
+    send: (to, n) => sendNotification(to, n, settings.get().general.httpTimeoutMs),
+    log: app.log,
+  });
+  const ctx: AppContext = { ...sources, alerts };
   app.decorate('nasboard', ctx);
 
   await app.register(formbody);
@@ -218,6 +240,24 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
   let backupTimer: NodeJS.Timeout | undefined;
 
+  const sampleHistory = async () => {
+    try {
+      await ctx.history.sample();
+    } catch (err) {
+      app.log.error({ err: (err as Error).message }, 'history sample failed');
+    }
+  };
+  let historyTimer: NodeJS.Timeout | undefined;
+
+  const evaluateAlerts = async () => {
+    try {
+      await alerts.evaluate();
+    } catch (err) {
+      app.log.error({ err: (err as Error).message }, 'alert evaluation failed');
+    }
+  };
+  let alertTimer: NodeJS.Timeout | undefined;
+
   if (deps.startPolling !== false) {
     app.addHook('onReady', async () => {
       void purgeTrash();
@@ -227,11 +267,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       void backupIfDue();
       backupTimer = setInterval(() => void backupIfDue(), 3_600_000);
       backupTimer.unref();
+      // Refreshes the row of the current hour; the first one waits for the startup scan.
+      historyTimer = setInterval(() => void sampleHistory(), 10 * 60_000);
+      historyTimer.unref();
+      // First run after a minute: the services have been checked once by then.
+      alertTimer = setInterval(() => void evaluateAlerts(), 60_000);
+      alertTimer.unref();
       poller.start();
       scanQueue.start();
       // Without a startup scan, compute once from the existing index.
       void scanQueue.idle().then(() => {
         if (!scanQueue.status().running) void orphans.request('startup');
+        void orphans.idle().then(sampleHistory);
       });
     });
   }
@@ -239,11 +286,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     clearInterval(purge);
     clearInterval(trashTimer);
     clearInterval(backupTimer);
+    clearInterval(historyTimer);
+    clearInterval(alertTimer);
     await deletions.idle(); // never stop in the middle of a deletion
     poller.stop();
     scanQueue.stop();
     await scanQueue.idle(); // never close the database under a running scan
     await orphans.idle();
+    await alerts.idle();
+    await ctx.history.idle();
     await ctx.backups.idle(); // a backup reads the database until it is done
     db.close();
   });
@@ -256,6 +307,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           Object.assign(registry, createRegistry(s));
           app.log.info('connectors rebuilt from the settings');
         }
+        ctx.activityCache.clear();
         poller.reschedule(schedule());
         void orphans.request('settings');
         break;
@@ -274,7 +326,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         remover.trashDays = s.retention.trashDays;
         if (config.dbPath !== ':memory:') backupOptions.keepDays = s.retention.backupKeepDays;
         break;
-      // orphans, seedRules and webhook are read on every access.
+      case 'notifier':
+        alerts.resetDelivery();
+        break;
+      // orphans, alerts, seedRules and webhook are read on every access.
     }
   });
   return app;

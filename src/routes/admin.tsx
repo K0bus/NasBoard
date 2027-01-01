@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { type NotifierSettings, sendNotification } from '../alerts/notifier.js';
 import type { AppContext } from '../app.js';
 import { connectorIconUrl } from '../apps/icons.js';
 import { requireAdmin } from '../auth/plugin.js';
@@ -15,7 +16,7 @@ import {
   type SectionName,
   SettingsError,
 } from '../settings/schema.js';
-import type { ConnectorInput } from '../settings/store.js';
+import type { ConnectorInput, NotifierInput } from '../settings/store.js';
 import {
   ConnectorStatus,
   ConnectorsPage,
@@ -24,6 +25,7 @@ import {
   JournalPage,
   OrphanRulesPage,
 } from '../views/admin.js';
+import { AlertsPage } from '../views/alerts-admin.js';
 
 type Form = Record<string, string | undefined>;
 
@@ -49,7 +51,23 @@ const SECTION_PAGE: Record<SectionName, string> = {
   session: '/admin/general',
   retention: '/admin/general',
   orphans: '/admin/orphans',
+  alerts: '/admin/alerts',
 };
+
+/** An unticked box is absent from the form: without this it would get its default back. */
+const ALERT_BOXES = ['services', 'jobs', 'containers', 'stuck'];
+
+function sectionInput(section: SectionName, body: Form | undefined): Record<string, unknown> {
+  if (section !== 'alerts') return body ?? {};
+  return { ...body, ...Object.fromEntries(ALERT_BOXES.map((k) => [k, body?.[k] === '1'])) };
+}
+
+const notifierInput = (body: Form | undefined): NotifierInput => ({
+  kind: body?.kind,
+  url: body?.url,
+  secret: body?.secret,
+  clearSecret: body?.clearSecret === '1',
+});
 
 function connectorInput(body: Form | undefined): ConnectorInput {
   return {
@@ -132,12 +150,35 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: AppContext): void
       />,
     );
 
-  const pageOf = (path: string) =>
-    path === '/admin/orphans'
-      ? orphansPage
-      : path === '/admin/connectors'
-        ? connectorsPage
-        : generalPage;
+  const alertsPage = (req: FastifyRequest, reply: FastifyReply, code: number, error?: string) => {
+    const { alerts, notifier } = ctx.settings.get();
+    return html(
+      reply,
+      code,
+      <AlertsPage
+        user={user(req)}
+        rules={alerts}
+        notifier={{
+          kind: notifier.kind,
+          url: notifier.url,
+          hasSecret: notifier.secret !== undefined,
+          secretUnreadable: notifier.secretUnreadable === true,
+        }}
+        deliveryError={ctx.alerts.lastError}
+        active={ctx.alerts.active()}
+        resolved={ctx.alerts.resolved()}
+        error={error}
+        ok={error ? undefined : okOf(req)}
+      />,
+    );
+  };
+
+  const PAGES: Record<string, typeof generalPage> = {
+    '/admin/orphans': orphansPage,
+    '/admin/connectors': connectorsPage,
+    '/admin/alerts': alertsPage,
+  };
+  const pageOf = (path: string) => PAGES[path] ?? generalPage;
 
   /** Runs a change; a SettingsError re-renders `page` with the message (400). */
   async function change(
@@ -159,6 +200,7 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: AppContext): void
   app.get('/admin/general', guarded, async (req, reply) => generalPage(req, reply, 200));
   app.get('/admin/connectors', guarded, async (req, reply) => connectorsPage(req, reply, 200));
   app.get('/admin/orphans', guarded, async (req, reply) => orphansPage(req, reply, 200));
+  app.get('/admin/alerts', guarded, async (req, reply) => alertsPage(req, reply, 200));
 
   app.post<{ Params: { section: string }; Body: Form }>(
     '/admin/settings/:section',
@@ -167,7 +209,11 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: AppContext): void
       const section = req.params.section as SectionName;
       if (!SECTION_NAMES.includes(section)) return reply.code(404).send({ error: 'not found' });
       return change(req, reply, SECTION_PAGE[section], () => {
-        const changed = ctx.settings.updateSection(section, req.body ?? {}, user(req).username);
+        const changed = ctx.settings.updateSection(
+          section,
+          sectionInput(section, req.body),
+          user(req).username,
+        );
         if (changed.length === 0) return 'unchanged';
         record(req, 'settings.update', `${section} : ${changed.join(', ')}`);
         return 'saved';
@@ -185,6 +231,48 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: AppContext): void
       return clear ? 'token-cleared' : 'token';
     }),
   );
+
+  // --- alert channel ------------------------------------------------------------------------
+
+  app.post<{ Body: Form }>('/admin/notifier', guarded, async (req, reply) =>
+    change(req, reply, '/admin/alerts', () => {
+      const changed = ctx.settings.updateNotifier(notifierInput(req.body), user(req).username);
+      if (changed.length === 0) return 'unchanged';
+      record(req, 'notifier.update', `${ctx.settings.get().notifier.kind} : ${changed.join(', ')}`);
+      return 'saved';
+    }),
+  );
+
+  /** Sends a message through the form's channel; nothing is stored, the secret is never echoed. */
+  app.post<{ Body: Form }>('/admin/notifier/test', guarded, async (req, reply) => {
+    const failed = (message: string) =>
+      html(
+        reply,
+        200,
+        (
+          <span class="error" safe>
+            {message}
+          </span>
+        ) as string,
+      );
+    let to: NotifierSettings;
+    try {
+      to = ctx.settings.previewNotifier(notifierInput(req.body));
+    } catch (err) {
+      if (!(err instanceof SettingsError)) throw err;
+      return failed(err.message);
+    }
+    try {
+      await sendNotification(
+        to,
+        { title: 'NasBoard', message: 'Les alertes arriveront ici.', level: 'ok' },
+        ctx.settings.get().general.httpTimeoutMs,
+      );
+    } catch (err) {
+      return failed(`Échec : ${(err as Error).message}`);
+    }
+    return html(reply, 200, (<span class="ok-text">Message envoyé.</span>) as string);
+  });
 
   // --- connectors ---------------------------------------------------------------------------
 

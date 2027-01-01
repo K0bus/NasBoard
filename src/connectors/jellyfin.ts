@@ -25,7 +25,43 @@ interface JellyfinVirtualFolder {
 }
 
 interface JellyfinSession {
-  NowPlayingItem?: unknown;
+  UserName?: string;
+  Client?: string;
+  DeviceName?: string;
+  NowPlayingItem?: {
+    Name?: string;
+    SeriesName?: string;
+    ParentIndexNumber?: number;
+    IndexNumber?: number;
+    ProductionYear?: number;
+    RunTimeTicks?: number;
+  };
+  PlayState?: { PositionTicks?: number; IsPaused?: boolean; PlayMethod?: string };
+}
+
+/** Something being played right now. */
+export interface PlaybackStream {
+  title: string;
+  /** Who and where: shown to admins only. */
+  user?: string;
+  device?: string;
+  paused: boolean;
+  /** Transcoding costs CPU/GPU; direct play and direct stream do not. */
+  transcoding: boolean;
+  /** 0 to 1, when the duration is known. */
+  progress?: number;
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+function streamTitle(item: NonNullable<JellyfinSession['NowPlayingItem']>): string {
+  const name = item.Name ?? 'Sans titre';
+  if (!item.SeriesName) return item.ProductionYear ? `${name} (${item.ProductionYear})` : name;
+  const episode =
+    item.ParentIndexNumber !== undefined && item.IndexNumber !== undefined
+      ? ` S${pad(item.ParentIndexNumber)}E${pad(item.IndexNumber)}`
+      : '';
+  return `${item.SeriesName}${episode} — ${name}`;
 }
 
 export interface JellyfinLibrary {
@@ -58,12 +94,37 @@ export class JellyfinClient implements StatusSource {
     }));
   }
 
+  private sessions(): Promise<JellyfinSession[]> {
+    return this.http.json<JellyfinSession[]>('/Sessions', { query: { activeWithinSeconds: 960 } });
+  }
+
+  async streams(): Promise<PlaybackStream[]> {
+    const out: PlaybackStream[] = [];
+    for (const s of await this.sessions()) {
+      const item = s.NowPlayingItem;
+      if (!item) continue;
+      const total = item.RunTimeTicks ?? 0;
+      out.push({
+        title: streamTitle(item),
+        user: s.UserName,
+        device: [s.Client, s.DeviceName].filter(Boolean).join(' · ') || undefined,
+        paused: s.PlayState?.IsPaused === true,
+        transcoding: s.PlayState?.PlayMethod === 'Transcode',
+        progress:
+          total > 0
+            ? Math.min(1, Math.max(0, (s.PlayState?.PositionTicks ?? 0) / total))
+            : undefined,
+      });
+    }
+    return out;
+  }
+
   async status(): Promise<ServiceStatus> {
     const [info, counts, libraries, sessions] = await Promise.all([
       this.http.json<JellyfinSystemInfo>('/System/Info'),
       this.http.json<JellyfinItemCounts>('/Items/Counts'),
       this.libraries(),
-      this.http.json<JellyfinSession[]>('/Sessions', { query: { activeWithinSeconds: 960 } }),
+      this.sessions(),
     ]);
     const messages: string[] = [];
     if (info.HasPendingRestart) messages.push('Redémarrage en attente');

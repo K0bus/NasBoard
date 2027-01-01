@@ -123,8 +123,8 @@ export function StatusGrid({
   if (statuses.length === 0 && pending.length === 0) {
     return (
       <p class="empty">
-        Aucun service configuré. Renseignez les variables <code>*_URL</code> (voir{' '}
-        <code>.env.example</code>).
+        Aucun service configuré. Un administrateur peut en ajouter dans Administration ›
+        Connecteurs.
       </p>
     );
   }

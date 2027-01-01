@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.2.0 — 2027-01-01
+
+NasBoard prévient quand quelque chose ne va pas.
+
+- **Alertes** (*Administration › Alertes*) : envoi vers **ntfy**, **Gotify** ou **Discord** quand
+  un service est injoignable, un conteneur en erreur, le disque presque plein, un scan ou la
+  sauvegarde en échec, un téléchargement ou un import coincé, ou les orphelins trop nombreux. Un
+  message au début, un à la fin ; les problèmes simultanés sont regroupés. Rien n'est envoyé tant
+  qu'aucun canal n'est configuré.
+- **Activité** : torrents en cours avec leur avancement, lectures Jellyfin, et « Ça coince » :
+  imports bloqués de Radarr/Sonarr avec leur raison, torrents en erreur ou sans données.
+- **Historique du stockage** (depuis **Services**) : courbes du disque, des médias, des torrents
+  seuls et des orphelins sur 7 jours à 1 an, estimation de la date de disque plein, export CSV.
+  Les relevés commencent à l'installation de cette version.
+- Corrections :
+  - la file de Sonarr omettait les téléchargements sans série reconnue ;
+  - la réponse tardive d'un connecteur tout juste modifié pouvait écraser son nouvel état ;
+  - des messages renvoyaient encore aux anciennes variables d'environnement.
+
 ## 2.1.0 — 2026-12-19
 
 - **Conteneurs** (administrateurs) : tous les conteneurs Docker, groupés par stack compose, lus

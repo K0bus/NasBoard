@@ -25,7 +25,8 @@ export class ContainersCache {
     return this.clientOf() !== undefined;
   }
 
-  async get(now = Date.now()): Promise<ContainersSnapshot> {
+  /** `maxAgeMs`: background readers (alerts) accept older data than the page. */
+  async get(now = Date.now(), maxAgeMs = this.ttlMs): Promise<ContainersSnapshot> {
     const client = this.clientOf();
     if (client !== this.lastClient) {
       this.lastClient = client;
@@ -33,7 +34,7 @@ export class ContainersCache {
       this.inflight = undefined;
     }
     if (!client) return this.snapshot;
-    const fresh = this.snapshot.fetchedAt && now - Date.parse(this.snapshot.fetchedAt) < this.ttlMs;
+    const fresh = this.snapshot.fetchedAt && now - Date.parse(this.snapshot.fetchedAt) < maxAgeMs;
     if (fresh) return this.snapshot;
     this.inflight ??= this.refresh(client).finally(() => {
       this.inflight = undefined;

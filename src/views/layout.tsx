@@ -6,6 +6,7 @@ import { asset } from '../lib/assets.js';
 const ICONS = {
   home: 'M3 11 12 3l9 8M5 9.5V21h5v-6h4v6h5V9.5',
   services: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01',
+  activity: 'M3 12h4l3-8 4 16 3-8h4',
   orphans: 'M4 7h16M6 7v13h12V7M9 3h6M10 11v5M14 11v5',
   deletions: 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 8v4l3 2',
   light:
@@ -117,6 +118,7 @@ export function Layout({
                 <nav class="mainnav" aria-label="Navigation principale">
                   <NavLink href="/" icon="home" label="Accueil" />
                   <NavLink href="/services" icon="services" label="Services" />
+                  <NavLink href="/activity" icon="activity" label="Activité" />
                   <NavLink href="/orphans" icon="orphans" label="Orphelins" />
                   {user.role === 'admin' ? (
                     <>

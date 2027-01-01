@@ -35,6 +35,9 @@ interface ArrQueueRecord {
   title?: string;
   status?: string;
   trackedDownloadState?: string;
+  trackedDownloadStatus?: string;
+  errorMessage?: string;
+  statusMessages?: { title?: string; messages?: string[] }[];
   size?: number;
   sizeleft?: number;
   downloadId?: string;
@@ -71,6 +74,20 @@ const HEALTH_LEVEL: Record<ArrHealth['type'], HealthLevel> = {
 };
 
 const QUEUE_PAGE_SIZE = 500;
+
+function queueLevel(r: ArrQueueRecord): 'ok' | 'warning' | 'error' {
+  const status = r.trackedDownloadStatus?.toLowerCase();
+  return status === 'warning' || status === 'error' ? status : 'ok';
+}
+
+/** Reasons given by the *arr, without repeats (a season pack gives one per episode). */
+function queueMessages(r: ArrQueueRecord): string[] {
+  const all = [
+    r.errorMessage ?? '',
+    ...(r.statusMessages ?? []).flatMap((m) => (m.messages?.length ? m.messages : [m.title ?? ''])),
+  ];
+  return [...new Set(all.map((m) => m.trim()).filter(Boolean))];
+}
 
 export abstract class ArrClient implements MediaManager {
   abstract readonly id: 'radarr' | 'sonarr';
@@ -112,7 +129,13 @@ export abstract class ArrClient implements MediaManager {
     const out: QueueItem[] = [];
     for (let page = 1; ; page++) {
       const res = await this.http.json<ArrPage<ArrQueueRecord>>('/api/v3/queue', {
-        query: { page, pageSize: QUEUE_PAGE_SIZE, includeUnknownMovieItems: true },
+        query: {
+          page,
+          pageSize: QUEUE_PAGE_SIZE,
+          // Each *arr only knows its own flag and ignores the other.
+          includeUnknownMovieItems: true,
+          includeUnknownSeriesItems: true,
+        },
       });
       for (const r of res.records) {
         out.push({
@@ -123,6 +146,8 @@ export abstract class ArrClient implements MediaManager {
           sizeLeft: r.sizeleft ?? 0,
           downloadId: r.downloadId,
           outputPath: r.outputPath ? this.mapPath(r.outputPath) : undefined,
+          level: queueLevel(r),
+          messages: queueMessages(r),
         });
       }
       if (res.records.length === 0 || page * res.pageSize >= res.totalRecords) return out;

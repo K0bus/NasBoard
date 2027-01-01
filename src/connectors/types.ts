@@ -44,6 +44,9 @@ export interface QueueItem {
   sizeLeft: number;
   downloadId?: string;
   outputPath?: string;
+  /** What the *arr thinks of the download: a warning or an error usually needs someone. */
+  level?: 'ok' | 'warning' | 'error';
+  messages?: string[];
 }
 
 export interface HistoryItem {
@@ -83,6 +86,13 @@ export interface Torrent {
   category: string;
   tags: string[];
   tracker: string;
+  /** Bytes per second. */
+  downloadSpeed?: number;
+  uploadSpeed?: number;
+  /** Absent when the client cannot tell. */
+  etaSeconds?: number;
+  /** Last time data was exchanged; absent when it never was. */
+  lastActivity?: string;
 }
 
 export interface TorrentFile {

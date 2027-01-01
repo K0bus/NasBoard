@@ -14,7 +14,7 @@ interface Scheduled {
 export class StatusPoller {
   private readonly cache = new Map<string, ServiceStatus>();
   private readonly timers: NodeJS.Timeout[] = [];
-  private readonly inFlight = new Set<string>();
+  private readonly inFlight = new Map<string, StatusSource>();
   private started = false;
 
   constructor(
@@ -50,6 +50,7 @@ export class StatusPoller {
   reschedule(scheduled: Scheduled[]): void {
     const running = this.started;
     this.stop();
+    this.inFlight.clear(); // a check still running on an old connector must not block the new one
     this.scheduled = scheduled;
     const ids = new Set<string>(scheduled.map((s) => s.source.id));
     for (const id of this.cache.keys()) if (!ids.has(id)) this.cache.delete(id);
@@ -61,7 +62,7 @@ export class StatusPoller {
   async refresh(source: StatusSource): Promise<ServiceStatus> {
     if (this.inFlight.has(source.id))
       return this.cache.get(source.id) ?? offlineStatus(source, 'pending');
-    this.inFlight.add(source.id);
+    this.inFlight.set(source.id, source);
     let status: ServiceStatus;
     try {
       status = await source.status();
@@ -69,8 +70,10 @@ export class StatusPoller {
       status = offlineStatus(source, err);
       this.log.warn({ service: source.id, err: status.error }, 'status check failed');
     } finally {
-      this.inFlight.delete(source.id);
+      if (this.inFlight.get(source.id) === source) this.inFlight.delete(source.id);
     }
+    // The connector was replaced meanwhile: its answer no longer describes the current one.
+    if (this.scheduled.some((s) => s.source.id === source.id && s.source !== source)) return status;
     this.cache.set(source.id, status);
     this.db
       .prepare(

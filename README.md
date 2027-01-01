@@ -123,6 +123,25 @@ retrouver. Arcane est interrogé au plus toutes les 20 s, la page se rafraîchit
   d'Arcane, NasBoard ne garde que le nom, l'image, l'état et l'adresse Traefik : ni labels, ni
   variables d'environnement, ni montages n'atteignent le navigateur.
 
+## Activité
+
+La page **Activité** montre les torrents en cours, les lectures Jellyfin et, en tête, ce qui
+**coince** : imports que Radarr ou Sonarr n'arrivent pas à terminer (avec leur raison), torrents
+en erreur, aux fichiers manquants ou sans données depuis 24 h (réglable). Lecture seule.
+
+## Historique du stockage
+
+Depuis **Services**, l'historique trace le disque, les médias, les torrents seuls et les
+orphelins (un relevé par heure sur 31 jours, puis un par jour, gardés trois ans). Il estime quand
+le disque sera plein d'après les 30 derniers jours, dès trois jours de relevés. Export CSV.
+
+## Alertes
+
+NasBoard peut prévenir par **ntfy**, **Gotify** ou **Discord** : service injoignable, conteneur
+en erreur, disque presque plein, tâche en échec, téléchargement coincé, trop d'orphelins. Une
+alerte informe et ne déclenche jamais d'action. Voir
+[Configuration](docs/CONFIGURATION.md#alertes).
+
 ## Suppressions
 
 Réservées aux administrateurs, jamais automatiques. Sur la page **Orphelins**, cochez des
@@ -189,6 +208,9 @@ src/
   app.ts, server.ts    Fastify
   db/                  SQLite (node:sqlite) + migrations SQL
   connectors/          un adaptateur par service (interfaces MediaManager, TorrentClient…)
+  activity/            téléchargements, lectures, éléments bloqués
+  alerts/              règles, suivi et envoi des alertes
+  history/             relevés de stockage, prévision, courbes
   services/            registre des connecteurs, interrogation périodique
   routes/, views/      pages rendues côté serveur (TSX @kitajs/html) + htmx
 ```
