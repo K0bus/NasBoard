@@ -1,5 +1,5 @@
 import { ArrClient, type ArrOptions } from './arr-base.js';
-import type { ReferencedFile } from './types.js';
+import type { ReferencedFile, UpcomingRelease } from './types.js';
 
 interface RadarrMovie {
   id: number;
@@ -10,7 +10,16 @@ interface RadarrMovie {
   sizeOnDisk?: number;
   movieFile?: { id: number; path?: string; relativePath?: string; size?: number };
   path?: string;
+  inCinemas?: string;
+  digitalRelease?: string;
+  physicalRelease?: string;
 }
+
+const RELEASES = [
+  ['inCinemas', 'Au cinéma'],
+  ['digitalRelease', 'Sortie numérique'],
+  ['physicalRelease', 'Sortie physique'],
+] as const;
 
 export class RadarrClient extends ArrClient {
   readonly id = 'radarr' as const;
@@ -42,6 +51,27 @@ export class RadarrClient extends ArrClient {
       });
     }
     return files;
+  }
+
+  /** One entry per release date in the range: a movie has up to three. */
+  async upcoming(from: Date, to: Date): Promise<UpcomingRelease[]> {
+    const out: UpcomingRelease[] = [];
+    for (const m of await this.calendar<RadarrMovie>(from, to)) {
+      for (const [field, label] of RELEASES) {
+        const date = m[field];
+        if (!date || Date.parse(date) < from.getTime() || Date.parse(date) >= to.getTime())
+          continue;
+        out.push({
+          kind: 'movie',
+          itemId: m.id,
+          title: m.title,
+          label,
+          day: date.slice(0, 10),
+          hasFile: m.hasFile === true,
+        });
+      }
+    }
+    return out;
   }
 
   protected async libraryMetrics(): Promise<Record<string, number>> {

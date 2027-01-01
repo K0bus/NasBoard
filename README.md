@@ -101,6 +101,10 @@ La page d'accueil liste les apps du NAS par catégorie, avec pour chacune l'éta
 interrogée au plus toutes les 30 s). Une app est reliée au moniteur Kuma de même nom, ou à
 celui choisi dans sa fiche ; les moniteurs sans app restent affichés à part.
 
+En tête, quelques chiffres résument l'état du NAS à partir de ce que NasBoard sait déjà. La section
+**À venir** annonce les prochaines sorties de Radarr et Sonarr (éléments surveillés seulement ;
+30 jours sur `/upcoming`), dans le fuseau du conteneur (`TZ`).
+
 Les administrateurs gèrent le catalogue sur **Gérer les apps** : ajout, modification, ordre,
 apps réservées aux administrateurs, création depuis les moniteurs Kuma, import et export JSON
 (le réglage `applications` de Kboard est accepté). Seules les adresses `http(s)` sont admises.
@@ -220,6 +224,7 @@ src/
   alerts/              règles, suivi et envoi des alertes
   library/             titres peu regardés (Jellyfin)
   metrics/             format Prometheus
+  upcoming/            prochaines sorties, par jour
   history/             relevés de stockage, prévision, courbes
   services/            registre des connecteurs, interrogation périodique
   routes/, views/      pages rendues côté serveur (TSX @kitajs/html) + htmx

@@ -28,6 +28,7 @@ import { KumaCache } from './services/kuma-cache.js';
 import { LibraryCache } from './services/library-cache.js';
 import { createRegistry, type Registry } from './services/registry.js';
 import { StatusPoller } from './services/status-poller.js';
+import { UpcomingCache } from './services/upcoming-cache.js';
 import { loadMasterKey } from './settings/crypto.js';
 import { importLegacyEnv } from './settings/import-env.js';
 import { SettingsStore } from './settings/store.js';
@@ -66,6 +67,7 @@ export interface AppContext {
   containersCache: ContainersCache;
   activityCache: ActivityCache;
   libraryCache: LibraryCache;
+  upcomingCache: UpcomingCache;
   remover: FileRemover;
   deletions: DeletionService;
   backups: DbBackup;
@@ -189,6 +191,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     containersCache: new ContainersCache(() => registry.arcane),
     activityCache: new ActivityCache(registry),
     libraryCache: new LibraryCache(registry),
+    upcomingCache: new UpcomingCache(registry),
     remover,
     deletions,
     backups: new DbBackup(db, backupOptions, app.log),
@@ -312,6 +315,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         }
         ctx.activityCache.clear();
         ctx.libraryCache.clear();
+        ctx.upcomingCache.clear();
         poller.reschedule(schedule());
         void orphans.request('settings');
         break;

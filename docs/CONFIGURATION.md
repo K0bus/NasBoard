@@ -20,7 +20,7 @@ Depuis la version 2.0, NasBoard se configure en deux endroits :
 | `NASBOARD_SECRET_KEY` | fichier `secret.key` | Clé qui chiffre les secrets en base. Voir plus bas. |
 | `LOG_LEVEL` | `info` | `fatal`, `error`, `warn`, `info`, `debug`, `trace`. |
 | `TRUST_PROXY` | `loopback,linklocal,uniquelocal` | Qui peut fournir `X-Forwarded-For/-Proto/-Host` : `true`, `false`, ou une liste d'adresses, de CIDR ou de noms (`uniquelocal` désigne les réseaux privés). Mettre `false` si le port est publié sans proxy. Mettre l'adresse de votre proxy si vous la connaissez. |
-| `TZ` | — | Fuseau horaire des logs. |
+| `TZ` | — | Fuseau horaire des logs et des prochaines sorties (`Europe/Paris`). |
 
 Une valeur invalide arrête le conteneur avec un message clair dans les logs. Ce message
 n'affiche jamais de secret.

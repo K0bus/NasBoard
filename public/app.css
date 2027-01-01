@@ -372,6 +372,12 @@ fieldset {
   background: var(--accent-soft);
 }
 
+.logout svg {
+  display: none;
+  width: 20px;
+  height: 20px;
+}
+
 /* ---------- Theme toggle ---------- */
 .theme-toggle {
   display: inline-grid;
@@ -1222,6 +1228,18 @@ details[open] > :not(summary) {
   .account-link {
     padding: 0 6px;
   }
+  .logout {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    padding: 0;
+  }
+  .logout svg {
+    display: block;
+  }
+  .logout span {
+    display: none;
+  }
   .mainnav {
     position: fixed;
     left: 10px;
@@ -1868,4 +1886,90 @@ table.rules td:first-child input {
 }
 .chart-tip[hidden] {
   display: none;
+}
+
+/* ---------- Home: state of the NAS, next releases ---------- */
+.digest {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 0;
+}
+.digest-item {
+  display: grid;
+  gap: 2px;
+  height: 100%;
+  padding: 10px 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-md);
+  color: var(--text);
+  background: var(--glass);
+  text-decoration: none;
+  transition: box-shadow 0.2s;
+}
+.digest-item:hover {
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.digest-value {
+  font-variant-numeric: tabular-nums;
+}
+.digest-label {
+  font-size: 0.8rem;
+  color: var(--text-soft);
+}
+.digest-item.warning {
+  background: var(--notice-warn);
+}
+.digest-item.error {
+  background: var(--notice-error);
+}
+.section-link {
+  align-self: flex-end;
+  margin-bottom: 8px;
+}
+.upcoming {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  align-items: start;
+}
+.upcoming-day h3 {
+  margin: 0;
+}
+.upcoming-day ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.upcoming-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.upcoming-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.upcoming-item .tag {
+  flex: none;
+  margin: 2px 0 0;
+}
+.upcoming-item div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.upcoming-item small {
+  display: block;
+}
+@media (max-width: 720px) {
+  .digest {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

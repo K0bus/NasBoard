@@ -58,12 +58,31 @@ export interface HistoryItem {
   itemId?: number;
 }
 
+/** A monitored movie or episode about to come out. */
+export interface UpcomingRelease {
+  kind: 'movie' | 'episode';
+  itemId: number;
+  /** Movie or series. */
+  title: string;
+  /** Kind of release of a movie, title of an episode. */
+  label?: string;
+  season?: number;
+  episode?: number;
+  /** Episodes: exact time. */
+  at?: string;
+  /** Movies: calendar day only (YYYY-MM-DD). */
+  day?: string;
+  hasFile: boolean;
+}
+
 export interface MediaManager extends StatusSource {
   readonly id: 'radarr' | 'sonarr';
   health(): Promise<HealthItem[]>;
   listReferencedFiles(): Promise<ReferencedFile[]>;
   queue(): Promise<QueueItem[]>;
   history(since: Date): Promise<HistoryItem[]>;
+  /** Monitored releases between two dates (the edges may include a little more). */
+  upcoming(from: Date, to: Date): Promise<UpcomingRelease[]>;
   /** Torrent client categories this *arr sends its downloads to (enabled download clients). */
   downloadCategories(): Promise<string[]>;
 }

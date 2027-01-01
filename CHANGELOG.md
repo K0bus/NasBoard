@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.4.0 — 2027-01-01
+
+- **Accueil** : l'état du NAS en tête (alertes, disque, téléchargements, lectures, demandes à
+  valider, mises à jour, orphelins), chaque chiffre menant à sa page. Les éléments
+  d'administration ne sont montrés qu'aux administrateurs.
+- **À venir** : prochaines sorties surveillées par Radarr (cinéma, numérique, physique) et Sonarr,
+  par jour. Les prochains jours sur l'accueil, les 30 prochains sur `/upcoming`.
+- **Application installable** sur téléphone et ordinateur (en HTTPS), avec une vraie icône.
+- Mobile : l'en-tête tient sur une seule ligne.
+
 ## 2.3.0 — 2027-01-01
 
 - **Peu regardés** (administrateurs, depuis **Services**) : films et séries que personne n'a lus

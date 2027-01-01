@@ -1,10 +1,13 @@
+import type { DigestItem } from '../apps/digest.js';
 import type { HomeModel, Tile } from '../apps/home.js';
 import { hueClass, monogram } from '../apps/home.js';
 import { resolveIcon } from '../apps/icons.js';
 import type { User } from '../auth/users.js';
 import type { KumaMonitor, MonitorState } from '../connectors/uptime-kuma.js';
 import { formatRelative } from '../lib/format.js';
+import type { UpcomingDay } from '../upcoming/model.js';
 import { Layout } from './layout.js';
+import { UpcomingDays } from './upcoming.js';
 
 const STATE_LABEL: Record<MonitorState, string> = {
   up: 'En ligne',
@@ -19,6 +22,10 @@ export interface HomeProps {
   kuma: { configured: boolean; error?: string; fetchedAt?: string };
   isAdmin: boolean;
   appCount: number;
+  digest: DigestItem[];
+  today: string;
+  /** The next days with a release. */
+  upcoming: UpcomingDay[];
 }
 
 function percent(ratio: number | undefined): string {
@@ -107,11 +114,35 @@ function TileCard({ tile }: { tile: Tile }) {
   );
 }
 
+const LEVEL_LABEL = { ok: '', warning: ' (à regarder)', error: ' (urgent)' };
+
+function Digest({ items }: { items: DigestItem[] }) {
+  return (
+    <ul class="digest" aria-label="État du NAS">
+      {items.map((i) => (
+        <li>
+          <a class={`digest-item ${i.level}`} href={i.href}>
+            <span class="digest-label" safe>
+              {i.label}
+              {LEVEL_LABEL[i.level]}
+            </span>
+            <strong class="digest-value" safe>
+              {i.value}
+            </strong>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** The refreshed part of the home page. */
-export function HomeContent({ model, kuma, isAdmin, appCount }: HomeProps) {
+export function HomeContent(props: HomeProps) {
+  const { model, kuma, isAdmin, appCount, digest, upcoming, today } = props;
   const s = model.summary;
   return (
     <>
+      {digest.length > 0 ? <Digest items={digest} /> : ''}
       <p class="home-summary">
         {kuma.configured && s.total > 0 ? (
           <span class={s.down > 0 ? 'error' : 'ok-text'} safe>
@@ -179,6 +210,19 @@ export function HomeContent({ model, kuma, isAdmin, appCount }: HomeProps) {
               </article>
             ))}
           </div>
+        </section>
+      ) : (
+        ''
+      )}
+      {upcoming.length > 0 ? (
+        <section class="app-group">
+          <div class="section-head">
+            <h2 class="section">À venir</h2>
+            <a class="section-link" href="/upcoming">
+              Les 30 prochains jours
+            </a>
+          </div>
+          <UpcomingDays days={upcoming} today={today} />
         </section>
       ) : (
         ''

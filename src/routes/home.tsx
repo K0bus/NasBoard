@@ -1,13 +1,21 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { orphanBytes } from '../alerts/observe.js';
 import type { AppContext } from '../app.js';
+import { buildDigest } from '../apps/digest.js';
 import { buildHome } from '../apps/home.js';
 import { AppError, type AppInput, parseAppInput, parseImport } from '../apps/store.js';
 import { requireAdmin } from '../auth/plugin.js';
 import type { User } from '../auth/users.js';
+import { diskUsage } from '../lib/disk.js';
+import { addDays, groupByDay, localDay } from '../upcoming/model.js';
 import { AppsAdminPage } from '../views/apps-admin.js';
 import { HomeContent, HomePage, type HomeProps } from '../views/home.js';
 
 type Form = Record<string, string | undefined>;
+
+/** The home page only announces the next few days; /upcoming has the rest. */
+const HOME_DAYS = 7;
+const HOME_MAX_DAYS = 3;
 
 const html = (reply: FastifyReply, code: number, body: Promise<string> | string) =>
   reply.code(code).type('text/html; charset=utf-8').send(body);
@@ -32,7 +40,20 @@ export function registerHomeRoutes(app: FastifyInstance, ctx: AppContext): void 
     const isAdmin = req.user?.role === 'admin';
     const snapshot = await ctx.kumaCache.get();
     const apps = ctx.apps.list();
+    const today = localDay(Date.now());
+    // Never waits for Radarr or Sonarr: the section appears at the next refresh.
+    const releases = ctx.upcomingCache.peek()?.releases ?? [];
     return {
+      digest: buildDigest({
+        isAdmin,
+        statuses: ctx.poller.snapshot(),
+        disk: await diskUsage(ctx.config.dataRoot).catch(() => undefined),
+        diskLimit: ctx.settings.get().alerts.diskPercent || 90,
+        orphanBytes: orphanBytes(ctx),
+        alerts: isAdmin ? ctx.alerts.active() : [],
+      }),
+      today,
+      upcoming: groupByDay(releases, today, addDays(today, HOME_DAYS)).slice(0, HOME_MAX_DAYS),
       model: buildHome(apps, snapshot.monitors, isAdmin),
       kuma: {
         configured: ctx.kumaCache.configured,

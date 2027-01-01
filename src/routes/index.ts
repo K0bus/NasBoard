@@ -15,6 +15,7 @@ import { registerHomeRoutes } from './home.js';
 import { registerMetricsRoutes } from './metrics.js';
 import { registerOrphanRoutes } from './orphans.js';
 import { registerUnwatchedRoutes } from './unwatched.js';
+import { registerUpcomingRoutes } from './upcoming.js';
 import { registerWebhookRoutes } from './webhooks.js';
 
 export function registerRoutes(app: FastifyInstance, ctx: AppContext): void {
@@ -25,6 +26,7 @@ export function registerRoutes(app: FastifyInstance, ctx: AppContext): void {
   registerOrphansApi(app, ctx);
   registerWebhookRoutes(app, ctx);
   registerHomeRoutes(app, ctx);
+  registerUpcomingRoutes(app, ctx);
   registerDashboardRoutes(app, ctx);
   registerActivityRoutes(app, ctx);
   registerHistoryRoutes(app, ctx);

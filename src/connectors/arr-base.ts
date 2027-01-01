@@ -1,5 +1,5 @@
 import type { ApiKeyService } from '../config.js';
-import { HttpClient } from './http.js';
+import { HttpClient, type Query } from './http.js';
 import type {
   HealthItem,
   HealthLevel,
@@ -8,6 +8,7 @@ import type {
   QueueItem,
   ReferencedFile,
   ServiceStatus,
+  UpcomingRelease,
 } from './types.js';
 import { worstHealth } from './types.js';
 
@@ -106,6 +107,14 @@ export abstract class ArrClient implements MediaManager {
   }
 
   abstract listReferencedFiles(): Promise<ReferencedFile[]>;
+
+  abstract upcoming(from: Date, to: Date): Promise<UpcomingRelease[]>;
+
+  protected calendar<T>(from: Date, to: Date, query: Query = {}): Promise<T[]> {
+    return this.http.json<T[]>('/api/v3/calendar', {
+      query: { start: from.toISOString(), end: to.toISOString(), unmonitored: false, ...query },
+    });
+  }
 
   /** Library counters shown on the dashboard card (cheap endpoints only). */
   protected abstract libraryMetrics(): Promise<Record<string, number>>;

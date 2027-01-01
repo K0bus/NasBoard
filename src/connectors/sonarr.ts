@@ -1,6 +1,6 @@
 import { ArrClient, type ArrOptions } from './arr-base.js';
 import { mapLimit } from './http.js';
-import type { ReferencedFile } from './types.js';
+import type { ReferencedFile, UpcomingRelease } from './types.js';
 
 interface SonarrSeries {
   id: number;
@@ -20,6 +20,16 @@ interface SonarrEpisodeFile {
   seriesId: number;
   path?: string;
   size?: number;
+}
+
+interface SonarrCalendarEpisode {
+  seriesId: number;
+  seasonNumber: number;
+  episodeNumber: number;
+  title?: string;
+  airDateUtc?: string;
+  hasFile?: boolean;
+  series?: { title?: string };
 }
 
 const EPISODE_FILE_CONCURRENCY = 4;
@@ -53,6 +63,22 @@ export class SonarrClient extends ArrClient {
         }));
     });
     return perSeries.flat();
+  }
+
+  async upcoming(from: Date, to: Date): Promise<UpcomingRelease[]> {
+    const episodes = await this.calendar<SonarrCalendarEpisode>(from, to, { includeSeries: true });
+    return episodes
+      .filter((e) => e.airDateUtc)
+      .map((e) => ({
+        kind: 'episode' as const,
+        itemId: e.seriesId,
+        title: e.series?.title ?? 'Série inconnue',
+        label: e.title,
+        season: e.seasonNumber,
+        episode: e.episodeNumber,
+        at: e.airDateUtc,
+        hasFile: e.hasFile === true,
+      }));
   }
 
   protected async libraryMetrics(): Promise<Record<string, number>> {
