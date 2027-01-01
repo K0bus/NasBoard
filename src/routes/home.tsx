@@ -7,6 +7,7 @@ import { AppError, type AppInput, parseAppInput, parseImport } from '../apps/sto
 import { requireAdmin } from '../auth/plugin.js';
 import type { User } from '../auth/users.js';
 import { diskUsage } from '../lib/disk.js';
+import { groupRecent } from '../recent/model.js';
 import { addDays, groupByDay, localDay } from '../upcoming/model.js';
 import { AppsAdminPage } from '../views/apps-admin.js';
 import { HomeContent, HomePage, type HomeProps } from '../views/home.js';
@@ -16,6 +17,7 @@ type Form = Record<string, string | undefined>;
 /** The home page only announces the next few days; /upcoming has the rest. */
 const HOME_DAYS = 7;
 const HOME_MAX_DAYS = 3;
+const HOME_MAX_RECENT = 6;
 
 const html = (reply: FastifyReply, code: number, body: Promise<string> | string) =>
   reply.code(code).type('text/html; charset=utf-8').send(body);
@@ -42,7 +44,7 @@ export function registerHomeRoutes(app: FastifyInstance, ctx: AppContext): void 
     const apps = ctx.apps.list();
     const today = localDay(Date.now());
     // Never waits for Radarr or Sonarr: the section appears at the next refresh.
-    const releases = ctx.upcomingCache.peek()?.releases ?? [];
+    const releases = ctx.upcoming.peek()?.items ?? [];
     return {
       digest: buildDigest({
         isAdmin,
@@ -53,6 +55,7 @@ export function registerHomeRoutes(app: FastifyInstance, ctx: AppContext): void 
         alerts: isAdmin ? ctx.alerts.active() : [],
       }),
       today,
+      recent: groupRecent(ctx.recent.peek()?.items ?? []).slice(0, HOME_MAX_RECENT),
       upcoming: groupByDay(releases, today, addDays(today, HOME_DAYS)).slice(0, HOME_MAX_DAYS),
       model: buildHome(apps, snapshot.monitors, isAdmin),
       kuma: {

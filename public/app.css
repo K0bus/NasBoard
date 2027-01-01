@@ -1207,6 +1207,22 @@ details[open] > :not(summary) {
   }
 }
 
+/* ---------- Under 1280 px: the log out label gives its place to the links ---------- */
+@media (max-width: 1279px) {
+  .logout {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    padding: 0;
+  }
+  .logout svg {
+    display: block;
+  }
+  .logout span {
+    display: none;
+  }
+}
+
 /* ---------- Mobile: bottom tab bar ---------- */
 @media (max-width: 720px) {
   :root {
@@ -1227,18 +1243,6 @@ details[open] > :not(summary) {
   }
   .account-link {
     padding: 0 6px;
-  }
-  .logout {
-    display: inline-grid;
-    place-items: center;
-    width: 44px;
-    padding: 0;
-  }
-  .logout svg {
-    display: block;
-  }
-  .logout span {
-    display: none;
   }
   .mainnav {
     position: fixed;
@@ -1538,7 +1542,7 @@ table.rules td:first-child input {
   height: 28px;
   object-fit: contain;
 }
-@media (max-width: 720px) {
+@media (max-width: 720px), (min-width: 1101px) and (max-width: 1279px) {
   .nav-link .label-long {
     display: none;
   }
@@ -1972,4 +1976,70 @@ table.rules td:first-child input {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.recent {
+  list-style: none;
+  margin: 0;
+  padding: 8px 20px;
+}
+
+/* ---------- Quick search ---------- */
+.quick {
+  width: min(560px, calc(100vw - 24px));
+  max-height: min(70vh, 560px);
+  margin: 10vh auto auto;
+  padding: 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-xl);
+  color: var(--text);
+  background: var(--opaque);
+  box-shadow: var(--shadow-high);
+}
+.quick[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.quick::backdrop {
+  background: rgb(14 12 29 / 45%);
+}
+.quick-input {
+  width: 100%;
+  flex: none;
+}
+.quick ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+}
+.quick a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  color: var(--text);
+  text-decoration: none;
+}
+.quick a:hover {
+  background: var(--fill-strong);
+}
+.quick li[aria-selected="true"] {
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+}
+.quick-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+.quick small {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-soft);
 }

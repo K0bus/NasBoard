@@ -57,7 +57,7 @@ const SECTION_PAGE: Record<SectionName, string> = {
 };
 
 /** An unticked box is absent from the form: without this it would get its default back. */
-const ALERT_BOXES = ['services', 'jobs', 'containers', 'stuck'];
+const ALERT_BOXES = ['services', 'jobs', 'containers', 'stuck', 'weekly'];
 
 function sectionInput(section: SectionName, body: Form | undefined): Record<string, unknown> {
   if (section !== 'alerts') return body ?? {};
@@ -286,6 +286,25 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: AppContext): void
       return failed(`Échec : ${(err as Error).message}`);
     }
     return html(reply, 200, (<span class="ok-text">Message envoyé.</span>) as string);
+  });
+
+  /** Sends the weekly summary at once, through the stored channel. */
+  app.post('/admin/summary/send', guarded, async (_req, reply) => {
+    try {
+      await ctx.summary.sendNow();
+    } catch (err) {
+      const message = `Échec : ${(err as Error).message}`;
+      return html(
+        reply,
+        200,
+        (
+          <span class="error" safe>
+            {message}
+          </span>
+        ) as string,
+      );
+    }
+    return html(reply, 200, (<span class="ok-text">Résumé envoyé.</span>) as string);
   });
 
   // --- connectors ---------------------------------------------------------------------------

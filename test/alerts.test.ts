@@ -261,6 +261,29 @@ describe('pages', () => {
     expect(text).toBe('# HELP a A.\n# TYPE a gauge\na{x="q\\"\\\\\\n"} 1\n');
   });
 
+  it('offers each account only the destinations it may open', async () => {
+    await start();
+    const { apps } = app.nasboard;
+    const base = { category: 'Outils', url: 'http://x.test' };
+    apps.create({ ...base, name: 'Visible', adminOnly: false });
+    apps.create({ ...base, name: 'Secret', adminOnly: true });
+    const labels = async (role: 'admin' | 'viewer') =>
+      (await as(role, { url: '/api/quick-links' })).json().map((l: { label: string }) => l.label);
+    expect(await labels('admin')).toEqual(expect.arrayContaining(['Visible', 'Secret', 'Alertes']));
+    const viewer = await labels('viewer');
+    expect(viewer).toContain('Visible');
+    expect(viewer).not.toContain('Secret');
+    expect(viewer).not.toContain('Alertes');
+    for (const role of ['admin', 'viewer'] as const) {
+      const links = (await as(role, { url: '/api/quick-links' })).json();
+      for (const l of links.filter((x: { external?: boolean }) => !x.external)) {
+        expect((await as(role, { url: l.url })).statusCode, l.url).toBe(200);
+      }
+    }
+    expect((await app.inject({ url: '/api/quick-links' })).statusCode).toBe(401);
+    expect((await as('viewer', post('/admin/summary/send', {}))).statusCode).toBe(403);
+  });
+
   it('saves unticked rules as off', async () => {
     await start();
     const numbers = { serviceMinutes: '5', stuckHours: '12', diskPercent: '80', orphanGb: '50' };
@@ -274,6 +297,7 @@ describe('pages', () => {
       stuckHours: 12,
       diskPercent: 80,
       orphanGb: 50,
+      weekly: false,
     });
   });
 });

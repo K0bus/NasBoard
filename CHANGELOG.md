@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.5.0 — 2027-01-01
+
+- **Recherche rapide** : `Ctrl + K` sur toutes les pages, ou le bouton « Rechercher » de l'accueil,
+  pour ouvrir une app ou une page au clavier.
+- **Ajouts récents** : films et épisodes importés par Radarr et Sonarr, une ligne par film et par
+  saison. Les derniers sur l'accueil, les 14 derniers jours sur `/recent`.
+- **Résumé hebdomadaire** (*Administration › Alertes*, désactivé par défaut) : le lundi à 9 h, sur
+  le canal des alertes, le disque et son évolution, les ajouts, les sorties à venir, les orphelins,
+  les mises à jour et les alertes de la semaine.
+- La barre de navigation tient sur une ligne dès 1101 px de large.
+
 ## 2.4.0 — 2027-01-01
 
 - **Accueil** : l'état du NAS en tête (alertes, disque, téléchargements, lectures, demandes à

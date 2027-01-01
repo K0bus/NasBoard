@@ -7,7 +7,7 @@ import type { AlertRules, Observations } from './rules.js';
 const ACTIVITY_MAX_AGE = 60_000;
 const CONTAINERS_MAX_AGE = 5 * 60_000;
 
-type Sources = Omit<AppContext, 'alerts'>;
+type Sources = Omit<AppContext, 'alerts' | 'summary'>;
 
 /** Space every orphan would give back, or undefined without a report. */
 export function orphanBytes(ctx: Pick<Sources, 'orphans'>): number | undefined {

@@ -193,6 +193,8 @@ export const sectionSchemas = {
     stuckHours: int(1, 720, 24, 'Torrent bloqué'),
     /** 0 disables the rule. */
     orphanGb: int(0, 1_000_000, 0, 'Orphelins'),
+    /** Summary sent on Monday morning. */
+    weekly: z.boolean().default(false),
   }),
 };
 

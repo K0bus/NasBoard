@@ -221,9 +221,29 @@ export function AlertsPage(p: AlertsPageProps) {
               <small class="hint">0 : désactivé.</small>
             </label>
           </div>
-          <button type="submit" class="button primary">
-            Enregistrer
-          </button>
+          <Check name="weekly" checked={rules.weekly} label="Résumé chaque lundi à 9 h" />
+          <p class="hint">
+            Disque, ajouts, sorties à venir, orphelins, mises à jour et alertes de la semaine.
+          </p>
+          <p class="connector-status" id="summary-status" aria-live="polite" />
+          <div class="actions">
+            {notifier.kind !== 'none' ? (
+              <button
+                type="button"
+                class="button"
+                hx-post="/admin/summary/send"
+                hx-params="none"
+                hx-target="#summary-status"
+              >
+                Envoyer le résumé maintenant
+              </button>
+            ) : (
+              ''
+            )}
+            <button type="submit" class="button primary">
+              Enregistrer
+            </button>
+          </div>
         </form>
       </div>
 

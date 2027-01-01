@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import formbody from '@fastify/formbody';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
-import { sendNotification } from './alerts/notifier.js';
+import { type Notification, type NotifierSettings, sendNotification } from './alerts/notifier.js';
 import { observe, orphanBytes } from './alerts/observe.js';
 import { AlertService } from './alerts/service.js';
 import { AppStore } from './apps/store.js';
@@ -11,6 +11,7 @@ import { registerAuth } from './auth/plugin.js';
 import { SessionStore } from './auth/sessions.js';
 import { UserStore } from './auth/users.js';
 import type { Config } from './config.js';
+import type { AddedMedia, UpcomingRelease } from './connectors/types.js';
 import { DbBackup } from './db/backup.js';
 import type { Db } from './db/index.js';
 import { DeletionService } from './deletions/service.js';
@@ -26,12 +27,14 @@ import { ActivityCache } from './services/activity-cache.js';
 import { ContainersCache } from './services/containers-cache.js';
 import { KumaCache } from './services/kuma-cache.js';
 import { LibraryCache } from './services/library-cache.js';
+import { type MediaFeed, recentFeed, upcomingFeed } from './services/media-feed.js';
 import { createRegistry, type Registry } from './services/registry.js';
 import { StatusPoller } from './services/status-poller.js';
-import { UpcomingCache } from './services/upcoming-cache.js';
 import { loadMasterKey } from './settings/crypto.js';
 import { importLegacyEnv } from './settings/import-env.js';
 import { SettingsStore } from './settings/store.js';
+import { collectSummary } from './summary/collect.js';
+import { SummaryService } from './summary/service.js';
 
 export interface AppDeps {
   config: Config;
@@ -67,12 +70,14 @@ export interface AppContext {
   containersCache: ContainersCache;
   activityCache: ActivityCache;
   libraryCache: LibraryCache;
-  upcomingCache: UpcomingCache;
+  upcoming: MediaFeed<UpcomingRelease>;
+  recent: MediaFeed<AddedMedia>;
   remover: FileRemover;
   deletions: DeletionService;
   backups: DbBackup;
   history: HistoryStore;
   alerts: AlertService;
+  summary: SummaryService;
 }
 
 declare module 'fastify' {
@@ -173,7 +178,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     dir: config.backupDir,
     keepDays: config.dbPath === ':memory:' ? 0 : initial.retention.backupKeepDays,
   };
-  const sources: Omit<AppContext, 'alerts'> = {
+  const sources: Omit<AppContext, 'alerts' | 'summary'> = {
     config,
     db,
     settings,
@@ -191,7 +196,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     containersCache: new ContainersCache(() => registry.arcane),
     activityCache: new ActivityCache(registry),
     libraryCache: new LibraryCache(registry),
-    upcomingCache: new UpcomingCache(registry),
+    upcoming: upcomingFeed(registry),
+    recent: recentFeed(registry),
     remover,
     deletions,
     backups: new DbBackup(db, backupOptions, app.log),
@@ -200,14 +206,23 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       orphanBytes: () => orphanBytes({ orphans }),
     }),
   };
+  const notify = (to: NotifierSettings, n: Notification) =>
+    sendNotification(to, n, settings.get().general.httpTimeoutMs);
   const alerts = new AlertService(db, {
     rules: () => settings.get().alerts,
     notifier: () => settings.get().notifier,
     observe: (rules) => observe(sources, rules),
-    send: (to, n) => sendNotification(to, n, settings.get().general.httpTimeoutMs),
+    send: notify,
     log: app.log,
   });
-  const ctx: AppContext = { ...sources, alerts };
+  const summary = new SummaryService(db, {
+    enabled: () => settings.get().alerts.weekly,
+    notifier: () => settings.get().notifier,
+    collect: () => collectSummary({ ...sources, alerts }),
+    send: notify,
+    log: app.log,
+  });
+  const ctx: AppContext = { ...sources, alerts, summary };
   app.decorate('nasboard', ctx);
 
   await app.register(formbody);
@@ -261,6 +276,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     } catch (err) {
       app.log.error({ err: (err as Error).message }, 'alert evaluation failed');
     }
+    try {
+      await summary.runIfDue();
+    } catch (err) {
+      app.log.error({ err: (err as Error).message }, 'weekly summary failed');
+    }
   };
   let alertTimer: NodeJS.Timeout | undefined;
 
@@ -300,6 +320,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await scanQueue.idle(); // never close the database under a running scan
     await orphans.idle();
     await alerts.idle();
+    await summary.idle();
     await ctx.history.idle();
     await ctx.backups.idle(); // a backup reads the database until it is done
     db.close();
@@ -315,7 +336,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         }
         ctx.activityCache.clear();
         ctx.libraryCache.clear();
-        ctx.upcomingCache.clear();
+        ctx.upcoming.clear();
+        ctx.recent.clear();
         poller.reschedule(schedule());
         void orphans.request('settings');
         break;

@@ -296,6 +296,125 @@
     });
   }
 
+  // Quick search (Ctrl+K): apps and pages, from anywhere.
+  let quick;
+  async function openQuickSearch() {
+    if (!quick) {
+      const res = await fetch('/api/quick-links').catch(() => undefined);
+      if (res?.status === 401) return window.location.assign('/login');
+      const links = res?.ok ? await res.json() : undefined;
+      if (!links) return;
+      quick ??= buildQuickSearch(links);
+    }
+    if (!quick.open) quick.show();
+  }
+  const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  function buildQuickSearch(links) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'quick';
+    dialog.setAttribute('aria-label', 'Recherche rapide');
+    const input = document.createElement('input');
+    input.type = 'search';
+    input.className = 'quick-input';
+    input.placeholder = 'Une app, une page…';
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-label', 'Rechercher une app ou une page');
+    input.setAttribute('aria-expanded', 'true');
+    input.setAttribute('aria-controls', 'quick-list');
+    const list = document.createElement('ul');
+    list.id = 'quick-list';
+    list.setAttribute('role', 'listbox');
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = 'Aucun résultat.';
+    dialog.append(input, list, empty);
+    document.body.append(dialog);
+
+    let active = 0;
+    const items = links.map((link, i) => {
+      const li = document.createElement('li');
+      li.id = `quick-${i}`;
+      li.setAttribute('role', 'option');
+      const a = document.createElement('a');
+      a.href = link.url;
+      a.tabIndex = -1;
+      if (link.external) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+      if (link.icon) {
+        const img = document.createElement('img');
+        img.className = 'quick-icon';
+        img.src = link.icon;
+        img.alt = '';
+        a.append(img);
+      }
+      const name = document.createElement('span');
+      name.textContent = link.label;
+      const detail = document.createElement('small');
+      detail.textContent = link.detail;
+      a.append(name, detail);
+      a.addEventListener('click', () => dialog.close());
+      li.append(a);
+      return { li, a, label: plain(link.label), text: plain(`${link.label} ${link.detail}`) };
+    });
+    let shown = items;
+    const select = (index) => {
+      for (const { li } of items) li.setAttribute('aria-selected', 'false');
+      active = (index + shown.length) % (shown.length || 1);
+      const item = shown[active];
+      if (!item) return input.removeAttribute('aria-activedescendant');
+      item.li.setAttribute('aria-selected', 'true');
+      input.setAttribute('aria-activedescendant', item.li.id);
+      item.li.scrollIntoView({ block: 'nearest' });
+    };
+    const filter = () => {
+      const words = plain(input.value).split(/\s+/).filter(Boolean);
+      const first = words[0] ?? '';
+      shown = items
+        .filter(({ text }) => words.every((w) => text.includes(w)))
+        // Names that start with what was typed come first; the order is kept otherwise.
+        .sort((a, b) => Number(b.label.startsWith(first)) - Number(a.label.startsWith(first)));
+      list.replaceChildren(...shown.map(({ li }) => li));
+      empty.hidden = shown.length > 0;
+      select(0);
+    };
+    input.addEventListener('input', filter);
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown') select(active + 1);
+      else if (event.key === 'ArrowUp') select(active - 1);
+      else if (event.key === 'Enter') shown[active]?.a.click();
+      else return;
+      event.preventDefault();
+    });
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    return {
+      get open() {
+        return dialog.open;
+      },
+      show() {
+        input.value = '';
+        dialog.showModal();
+        filter();
+        input.focus();
+      },
+    };
+  }
+  if (document.body.classList.contains('has-nav') && window.HTMLDialogElement) {
+    document.addEventListener('keydown', (event) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+      if (event.key.toLowerCase() !== 'k') return;
+      event.preventDefault();
+      void openQuickSearch();
+    });
+    for (const button of document.querySelectorAll('[data-quick-search]')) {
+      button.hidden = false;
+      button.addEventListener('click', () => void openQuickSearch());
+    }
+  }
+
   // Selects that apply at once (journal filter); the submit button stays for no-JS.
   for (const select of document.querySelectorAll('select[data-autosubmit]')) {
     select.addEventListener('change', () => select.form?.requestSubmit());

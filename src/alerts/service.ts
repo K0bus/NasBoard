@@ -107,6 +107,14 @@ export class AlertService {
       .map(rowToAlert);
   }
 
+  /** Problems that became alerts after `since`, solved or not. */
+  raisedSince(since: number, now = Date.now()): number {
+    const row = this.db
+      .prepare('SELECT COUNT(*) AS n FROM alerts WHERE due_at >= ? AND due_at <= ?')
+      .get(new Date(since).toISOString(), new Date(now).toISOString());
+    return Number(row?.n ?? 0);
+  }
+
   idle(): Promise<unknown> {
     return this.running?.catch(() => undefined) ?? Promise.resolve();
   }

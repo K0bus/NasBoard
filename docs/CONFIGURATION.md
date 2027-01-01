@@ -151,6 +151,12 @@ hébergé ailleurs les voit passer.
 | Disque plein | 90 % | `0` : désactivée. |
 | Orphelins | `0` Go | `0` : désactivée. |
 
+**Résumé hebdomadaire** (désactivé par défaut) : un message le lundi à 9 h, dans le fuseau du
+conteneur (`TZ`), sur le même canal. Après activation, le premier part le lundi suivant ;
+« Envoyer le résumé maintenant » en envoie un tout de suite par le canal **enregistré**. Une
+donnée illisible est omise plutôt qu'affichée à tort. Si NasBoard est éteint à l'heure dite, le
+résumé part à son retour.
+
 Un message part au début du problème et un autre à la fin ; les problèmes simultanés sont
 regroupés. Si l'envoi échoue, il est retenté toutes les cinq minutes et la page le signale.
 NasBoard ne peut pas prévenir de sa propre panne, ni de celle du NAS : gardez pour cela une

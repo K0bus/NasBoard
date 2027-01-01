@@ -4,6 +4,7 @@ import { registerActivityRoutes } from './activity.js';
 import { registerAdminRoutes } from './admin.js';
 import { registerIndexApi } from './api/index-api.js';
 import { registerOrphansApi } from './api/orphans-api.js';
+import { registerQuickLinksApi } from './api/quick-links.js';
 import { registerStatusApi } from './api/status.js';
 import { registerAuthRoutes } from './auth.js';
 import { registerContainerRoutes } from './containers.js';
@@ -24,6 +25,7 @@ export function registerRoutes(app: FastifyInstance, ctx: AppContext): void {
   registerStatusApi(app, ctx);
   registerIndexApi(app, ctx);
   registerOrphansApi(app, ctx);
+  registerQuickLinksApi(app, ctx);
   registerWebhookRoutes(app, ctx);
   registerHomeRoutes(app, ctx);
   registerUpcomingRoutes(app, ctx);

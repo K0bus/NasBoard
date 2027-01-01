@@ -105,6 +105,10 @@ En tête, quelques chiffres résument l'état du NAS à partir de ce que NasBoar
 **À venir** annonce les prochaines sorties de Radarr et Sonarr (éléments surveillés seulement ;
 30 jours sur `/upcoming`), dans le fuseau du conteneur (`TZ`).
 
+**Ajouts récents** liste ce que Radarr et Sonarr viennent d'importer (14 jours sur `/recent`) ; le
+remplacement d'un fichier par une meilleure version compte aussi comme un ajout. `Ctrl + K` ouvre
+partout une recherche rapide d'apps et de pages.
+
 Les administrateurs gèrent le catalogue sur **Gérer les apps** : ajout, modification, ordre,
 apps réservées aux administrateurs, création depuis les moniteurs Kuma, import et export JSON
 (le réglage `applications` de Kboard est accepté). Seules les adresses `http(s)` sont admises.
@@ -224,6 +228,8 @@ src/
   alerts/              règles, suivi et envoi des alertes
   library/             titres peu regardés (Jellyfin)
   metrics/             format Prometheus
+  recent/              derniers imports
+  summary/             résumé hebdomadaire
   upcoming/            prochaines sorties, par jour
   history/             relevés de stockage, prévision, courbes
   services/            registre des connecteurs, interrogation périodique

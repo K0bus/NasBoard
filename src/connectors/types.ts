@@ -75,6 +75,17 @@ export interface UpcomingRelease {
   hasFile: boolean;
 }
 
+/** A file imported into the library: a new one, or a better version of an old one. */
+export interface AddedMedia {
+  kind: 'movie' | 'episode';
+  itemId: number;
+  /** Movie or series. */
+  title: string;
+  season?: number;
+  episode?: number;
+  at: string;
+}
+
 export interface MediaManager extends StatusSource {
   readonly id: 'radarr' | 'sonarr';
   health(): Promise<HealthItem[]>;
@@ -83,6 +94,7 @@ export interface MediaManager extends StatusSource {
   history(since: Date): Promise<HistoryItem[]>;
   /** Monitored releases between two dates (the edges may include a little more). */
   upcoming(from: Date, to: Date): Promise<UpcomingRelease[]>;
+  recentlyAdded(since: Date): Promise<AddedMedia[]>;
   /** Torrent client categories this *arr sends its downloads to (enabled download clients). */
   downloadCategories(): Promise<string[]>;
 }

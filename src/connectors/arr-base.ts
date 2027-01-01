@@ -1,6 +1,7 @@
 import type { ApiKeyService } from '../config.js';
 import { HttpClient, type Query } from './http.js';
 import type {
+  AddedMedia,
   HealthItem,
   HealthLevel,
   HistoryItem,
@@ -107,6 +108,16 @@ export abstract class ArrClient implements MediaManager {
   }
 
   abstract listReferencedFiles(): Promise<ReferencedFile[]>;
+
+  abstract recentlyAdded(since: Date): Promise<AddedMedia[]>;
+
+  /** Imports only; `query` asks for the details each *arr leaves out by default. */
+  protected async imports<T extends { date: string }>(since: Date, query: Query): Promise<T[]> {
+    const records = await this.http.json<(T & { eventType: string })[]>('/api/v3/history/since', {
+      query: { date: since.toISOString(), ...query },
+    });
+    return records.filter((r) => r.eventType === 'downloadFolderImported');
+  }
 
   abstract upcoming(from: Date, to: Date): Promise<UpcomingRelease[]>;
 

@@ -1,5 +1,5 @@
 import { ArrClient, type ArrOptions } from './arr-base.js';
-import type { ReferencedFile, UpcomingRelease } from './types.js';
+import type { AddedMedia, ReferencedFile, UpcomingRelease } from './types.js';
 
 interface RadarrMovie {
   id: number;
@@ -72,6 +72,17 @@ export class RadarrClient extends ArrClient {
       }
     }
     return out;
+  }
+
+  async recentlyAdded(since: Date): Promise<AddedMedia[]> {
+    type Import = { date: string; movieId: number; movie?: { title?: string } };
+    const records = await this.imports<Import>(since, { includeMovie: true });
+    return records.map((r) => ({
+      kind: 'movie',
+      itemId: r.movieId,
+      title: r.movie?.title ?? 'Film inconnu',
+      at: r.date,
+    }));
   }
 
   protected async libraryMetrics(): Promise<Record<string, number>> {

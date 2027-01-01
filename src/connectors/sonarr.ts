@@ -1,6 +1,6 @@
 import { ArrClient, type ArrOptions } from './arr-base.js';
 import { mapLimit } from './http.js';
-import type { ReferencedFile, UpcomingRelease } from './types.js';
+import type { AddedMedia, ReferencedFile, UpcomingRelease } from './types.js';
 
 interface SonarrSeries {
   id: number;
@@ -20,6 +20,13 @@ interface SonarrEpisodeFile {
   seriesId: number;
   path?: string;
   size?: number;
+}
+
+interface SonarrImport {
+  date: string;
+  seriesId: number;
+  series?: { title?: string };
+  episode?: { seasonNumber?: number; episodeNumber?: number };
 }
 
 interface SonarrCalendarEpisode {
@@ -79,6 +86,21 @@ export class SonarrClient extends ArrClient {
         at: e.airDateUtc,
         hasFile: e.hasFile === true,
       }));
+  }
+
+  async recentlyAdded(since: Date): Promise<AddedMedia[]> {
+    const records = await this.imports<SonarrImport>(since, {
+      includeSeries: true,
+      includeEpisode: true,
+    });
+    return records.map((r) => ({
+      kind: 'episode',
+      itemId: r.seriesId,
+      title: r.series?.title ?? 'Série inconnue',
+      season: r.episode?.seasonNumber,
+      episode: r.episode?.episodeNumber,
+      at: r.date,
+    }));
   }
 
   protected async libraryMetrics(): Promise<Record<string, number>> {

@@ -3,8 +3,8 @@ import { buildDigest, type DigestInput } from '../src/apps/digest.js';
 import { RadarrClient } from '../src/connectors/radarr.js';
 import { SonarrClient } from '../src/connectors/sonarr.js';
 import type { ServiceId, ServiceStatus, UpcomingRelease } from '../src/connectors/types.js';
+import { upcomingFeed } from '../src/services/media-feed.js';
 import type { Registry } from '../src/services/registry.js';
-import { UpcomingCache } from '../src/services/upcoming-cache.js';
 import { addDays, groupByDay, localDay } from '../src/upcoming/model.js';
 import { json, mockFetch } from './helpers.js';
 
@@ -116,7 +116,7 @@ describe('groupByDay', () => {
   });
 });
 
-describe('UpcomingCache', () => {
+describe('MediaFeed', () => {
   it('keeps the service that answers, and retries the other sooner', async () => {
     const sonarr = vi.fn(async () => [episode(1, localDay(Date.now()))]);
     const radarr = vi.fn(async () => {
@@ -128,10 +128,10 @@ describe('UpcomingCache', () => {
         { name: 'Sonarr', upcoming: sonarr },
       ],
     } as unknown as Registry;
-    const cache = new UpcomingCache(registry);
+    const cache = upcomingFeed(registry);
     expect(cache.peek()).toBeUndefined();
     const s = await cache.get();
-    expect(s.releases).toHaveLength(1);
+    expect(s.items).toHaveLength(1);
     expect(s.errors).toEqual([{ name: 'Radarr', error: 'radarr: HTTP 500' }]);
     await cache.get(Date.now() + 30_000);
     expect(sonarr).toHaveBeenCalledTimes(1);

@@ -5,8 +5,10 @@ import { resolveIcon } from '../apps/icons.js';
 import type { User } from '../auth/users.js';
 import type { KumaMonitor, MonitorState } from '../connectors/uptime-kuma.js';
 import { formatRelative } from '../lib/format.js';
+import type { RecentEntry } from '../recent/model.js';
 import type { UpcomingDay } from '../upcoming/model.js';
 import { Layout } from './layout.js';
+import { RecentList } from './recent.js';
 import { UpcomingDays } from './upcoming.js';
 
 const STATE_LABEL: Record<MonitorState, string> = {
@@ -26,6 +28,7 @@ export interface HomeProps {
   today: string;
   /** The next days with a release. */
   upcoming: UpcomingDay[];
+  recent: RecentEntry[];
 }
 
 function percent(ratio: number | undefined): string {
@@ -138,7 +141,7 @@ function Digest({ items }: { items: DigestItem[] }) {
 
 /** The refreshed part of the home page. */
 export function HomeContent(props: HomeProps) {
-  const { model, kuma, isAdmin, appCount, digest, upcoming, today } = props;
+  const { model, kuma, isAdmin, appCount, digest, upcoming, recent, today } = props;
   const s = model.summary;
   return (
     <>
@@ -227,6 +230,19 @@ export function HomeContent(props: HomeProps) {
       ) : (
         ''
       )}
+      {recent.length > 0 ? (
+        <section class="app-group">
+          <div class="section-head">
+            <h2 class="section">Ajouts récents</h2>
+            <a class="section-link" href="/recent">
+              Tous les ajouts
+            </a>
+          </div>
+          <RecentList entries={recent} />
+        </section>
+      ) : (
+        ''
+      )}
     </>
   );
 }
@@ -236,13 +252,18 @@ export function HomePage(props: HomeProps & { user?: User }) {
     <Layout title="Accueil — NasBoard" user={props.user}>
       <div class="page-head">
         <h1>Applications</h1>
-        {props.isAdmin ? (
-          <a class="button" href="/admin/apps">
-            Gérer les apps
-          </a>
-        ) : (
-          ''
-        )}
+        <div class="actions">
+          <button type="button" class="button" data-quick-search hidden title="Ctrl + K">
+            Rechercher
+          </button>
+          {props.isAdmin ? (
+            <a class="button" href="/admin/apps">
+              Gérer les apps
+            </a>
+          ) : (
+            ''
+          )}
+        </div>
       </div>
       <div hx-get="/fragments/home" hx-trigger="every 30s" hx-swap="innerHTML">
         <HomeContent {...props} />
