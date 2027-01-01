@@ -135,6 +135,14 @@ Depuis **Services**, l'historique trace le disque, les médias, les torrents seu
 orphelins (un relevé par heure sur 31 jours, puis un par jour, gardés trois ans). Il estime quand
 le disque sera plein d'après les 30 derniers jours, dès trois jours de relevés. Export CSV.
 
+## Peu regardés
+
+Depuis **Services** (administrateurs, connecteur Jellyfin requis) : les films et séries que
+personne n'a lus ni complétés depuis 3 mois, 6 mois, 1 an ou 2 ans, du plus gros au plus petit.
+Une série compte en entier. Une lecture commencée compte, quel que soit le compte ; si un compte
+est illisible, la page affiche une erreur plutôt qu'une liste fausse. Lecture seule : supprimer se
+fait dans Radarr ou Sonarr. La médiathèque est relue au plus tous les quarts d'heure.
+
 ## Alertes
 
 NasBoard peut prévenir par **ntfy**, **Gotify** ou **Discord** : service injoignable, conteneur
@@ -210,6 +218,8 @@ src/
   connectors/          un adaptateur par service (interfaces MediaManager, TorrentClient…)
   activity/            téléchargements, lectures, éléments bloqués
   alerts/              règles, suivi et envoi des alertes
+  library/             titres peu regardés (Jellyfin)
+  metrics/             format Prometheus
   history/             relevés de stockage, prévision, courbes
   services/            registre des connecteurs, interrogation périodique
   routes/, views/      pages rendues côté serveur (TSX @kitajs/html) + htmx

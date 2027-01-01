@@ -6,9 +6,9 @@ import type { User, UserStore } from './users.js';
 
 export const SESSION_COOKIE = 'nasboard_session';
 
-/** Reachable without a session. Webhooks carry their own token. */
+/** Reachable without a session. Webhooks and metrics carry their own token. */
 const PUBLIC_PREFIXES = ['/static/', '/webhooks/'];
-const PUBLIC_PATHS = new Set(['/healthz', '/login']);
+const PUBLIC_PATHS = new Set(['/healthz', '/login', '/metrics']);
 
 declare module 'fastify' {
   interface FastifyRequest {

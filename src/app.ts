@@ -25,6 +25,7 @@ import { registerRoutes } from './routes/index.js';
 import { ActivityCache } from './services/activity-cache.js';
 import { ContainersCache } from './services/containers-cache.js';
 import { KumaCache } from './services/kuma-cache.js';
+import { LibraryCache } from './services/library-cache.js';
 import { createRegistry, type Registry } from './services/registry.js';
 import { StatusPoller } from './services/status-poller.js';
 import { loadMasterKey } from './settings/crypto.js';
@@ -64,6 +65,7 @@ export interface AppContext {
   kumaCache: KumaCache;
   containersCache: ContainersCache;
   activityCache: ActivityCache;
+  libraryCache: LibraryCache;
   remover: FileRemover;
   deletions: DeletionService;
   backups: DbBackup;
@@ -186,6 +188,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     kumaCache: new KumaCache(() => registry.kuma),
     containersCache: new ContainersCache(() => registry.arcane),
     activityCache: new ActivityCache(registry),
+    libraryCache: new LibraryCache(registry),
     remover,
     deletions,
     backups: new DbBackup(db, backupOptions, app.log),
@@ -308,6 +311,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           app.log.info('connectors rebuilt from the settings');
         }
         ctx.activityCache.clear();
+        ctx.libraryCache.clear();
         poller.reschedule(schedule());
         void orphans.request('settings');
         break;
@@ -329,7 +333,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       case 'notifier':
         alerts.resetDelivery();
         break;
-      // orphans, alerts, seedRules and webhook are read on every access.
+      // orphans, alerts, seedRules, webhook and metrics are read on every access.
     }
   });
   return app;

@@ -26,7 +26,8 @@ export interface SeedRuleRow extends SeedRule {
   position: number;
 }
 
-export type ChangeKind = SectionName | 'connectors' | 'webhook' | 'seedRules' | 'notifier';
+export type ChangeKind =
+  SectionName | 'connectors' | 'webhook' | 'metrics' | 'seedRules' | 'notifier';
 
 export interface ConnectorInput {
   enabled?: boolean;
@@ -50,7 +51,7 @@ const NOTIFIER_KEY = 'notifier';
 const NOTIFIER_SECRET_KEY = 'notifier.secret';
 const IMPORTED_KEY = 'meta.imported';
 const secretKey = (id: ConnectorId) => `connector.${id}.secret`;
-const WEBHOOK_KEY = 'webhook.token';
+const TOKEN_KEY = { webhook: 'webhook.token', metrics: 'metrics.token' } as const;
 
 interface Logger {
   warn(obj: object, msg: string): void;
@@ -168,7 +169,8 @@ export class SettingsStore {
     ) as Record<ConnectorId, ConnectorSettings>;
     return {
       ...sections,
-      webhookToken: this.readSecret(WEBHOOK_KEY).value,
+      webhookToken: this.readSecret(TOKEN_KEY.webhook).value,
+      metricsToken: this.readSecret(TOKEN_KEY.metrics).value,
       connectors,
       seedRules: this.seedRules().map(({ match, ratio, days }) => ({ match, ratio, days })),
       notifier: this.notifier(),
@@ -320,15 +322,23 @@ export class SettingsStore {
     return changed;
   }
 
-  // --- webhook token ------------------------------------------------------------------------
+  // --- access tokens ------------------------------------------------------------------------
 
   setWebhookToken(token: string | undefined, by: string): void {
+    this.setToken('webhook', token, by);
+  }
+
+  setMetricsToken(token: string | undefined, by: string): void {
+    this.setToken('metrics', token, by);
+  }
+
+  private setToken(kind: 'webhook' | 'metrics', token: string | undefined, by: string): void {
     const t = token?.trim() || undefined;
     if (t !== undefined && (t.length < 16 || t.length > 200 || !/^[\w.~-]+$/.test(t))) {
       throw new SettingsError('Jeton : 16 à 200 caractères parmi lettres, chiffres, - _ . ~');
     }
-    this.writeSecret(WEBHOOK_KEY, t, by);
-    this.emit('webhook');
+    this.writeSecret(TOKEN_KEY[kind], t, by);
+    this.emit(kind);
   }
 
   // --- seed rules ---------------------------------------------------------------------------

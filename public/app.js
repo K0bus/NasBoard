@@ -79,6 +79,8 @@
     for (const [key, label] of [
       ['category', 'Toutes les catégories'],
       ['tracker', 'Tous les trackers'],
+      ['kind', 'Films et séries'],
+      ['watched', 'Vus ou non'],
     ]) {
       const values = [...new Set(rows.map((r) => r.dataset[key]).filter(Boolean))].sort(
         collator.compare,
@@ -136,17 +138,17 @@
     });
   }
 
-  // Admin › Général: webhook token generated in the browser (the server never sends it back).
-  for (const form of document.querySelectorAll('form[data-webhook-form]')) {
+  // Admin › Général: access tokens generated in the browser (the server never sends it back).
+  for (const form of document.querySelectorAll('form[data-token-form]')) {
     const button = form.querySelector('[data-generate-token]');
     const input = form.querySelector('input[name="token"]');
     const box = form.querySelector('.webhook-url');
-    const code = form.querySelector('[data-webhook-url]');
+    const code = form.querySelector('[data-token-prefix]');
     if (!button || !input || !window.crypto?.getRandomValues) continue;
     const show = () => {
       if (!box || !code) return;
       box.hidden = input.value.length < 16;
-      code.textContent = `http://nasboard:3000/webhooks/radarr?token=${input.value}`;
+      code.textContent = `${code.dataset.tokenPrefix}${input.value}`;
     };
     button.hidden = false;
     button.addEventListener('click', () => {

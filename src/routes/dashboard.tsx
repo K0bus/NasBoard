@@ -38,6 +38,7 @@ export function registerDashboardRoutes(app: FastifyInstance, ctx: AppContext): 
         disk={await diskPanelProps(ctx, canAdmin)}
         orphans={{ ...ctx.orphans.latest(), status: ctx.orphans.status(), canAdmin }}
         alertCount={canAdmin ? ctx.alerts.active().length : 0}
+        unwatchedLink={canAdmin && ctx.registry.jellyfin !== undefined}
         user={req.user}
       />
     );

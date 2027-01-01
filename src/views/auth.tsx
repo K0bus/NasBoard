@@ -144,6 +144,7 @@ export const ACTION_LABEL: Record<string, string> = {
   'settings.update': 'réglages modifiés',
   'connector.update': 'connecteur modifié',
   'webhook.update': 'jeton webhook modifié',
+  'metrics.update': 'jeton des métriques modifié',
   'notifier.update': 'canal d’alerte modifié',
   'seedrule.create': 'règle de seed ajoutée',
   'seedrule.update': 'règle de seed modifiée',

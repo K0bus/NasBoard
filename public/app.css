@@ -456,6 +456,12 @@ section + h1 {
 .page-head h1 {
   margin: 0;
 }
+.next-section {
+  margin-top: 36px;
+}
+.title-cell {
+  min-width: 170px;
+}
 .muted {
   color: var(--muted);
   font-size: 0.87rem;

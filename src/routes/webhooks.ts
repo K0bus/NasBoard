@@ -1,19 +1,13 @@
-import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { AppContext } from '../app.js';
 import { type ArrWebhookPayload, planArrWebhook } from '../index/arr-webhook.js';
+import { sameSecret } from '../lib/secret.js';
 
 function tokenOf(req: FastifyRequest): string | undefined {
   const header = req.headers['x-nasboard-token'];
   if (typeof header === 'string') return header;
   const query = (req.query as Record<string, unknown>).token;
   return typeof query === 'string' ? query : undefined;
-}
-
-function sameSecret(a: string, b: string): boolean {
-  const ba = Buffer.from(a);
-  const bb = Buffer.from(b);
-  return ba.length === bb.length && timingSafeEqual(ba, bb);
 }
 
 /**

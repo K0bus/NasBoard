@@ -12,7 +12,9 @@ import { registerDeletionRoutes } from './deletions.js';
 import { registerHealthRoutes } from './health.js';
 import { registerHistoryRoutes } from './history.js';
 import { registerHomeRoutes } from './home.js';
+import { registerMetricsRoutes } from './metrics.js';
 import { registerOrphanRoutes } from './orphans.js';
+import { registerUnwatchedRoutes } from './unwatched.js';
 import { registerWebhookRoutes } from './webhooks.js';
 
 export function registerRoutes(app: FastifyInstance, ctx: AppContext): void {
@@ -26,6 +28,8 @@ export function registerRoutes(app: FastifyInstance, ctx: AppContext): void {
   registerDashboardRoutes(app, ctx);
   registerActivityRoutes(app, ctx);
   registerHistoryRoutes(app, ctx);
+  registerUnwatchedRoutes(app, ctx);
+  registerMetricsRoutes(app, ctx);
   registerOrphanRoutes(app, ctx);
   registerDeletionRoutes(app, ctx);
   registerContainerRoutes(app, ctx);

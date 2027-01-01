@@ -39,6 +39,8 @@ const OK: Record<string, string> = {
   unchanged: 'Aucun changement.',
   token: 'Jeton webhook enregistré.',
   'token-cleared': 'Webhooks désactivés.',
+  'metrics-token': 'Jeton des métriques enregistré.',
+  'metrics-cleared': 'Métriques désactivées.',
   'rule-added': 'Règle ajoutée.',
   'rule-saved': 'Règle enregistrée.',
   'rule-deleted': 'Règle supprimée.',
@@ -97,6 +99,7 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: AppContext): void
         user={user(req)}
         values={s}
         webhookTokenSet={s.webhookToken !== undefined}
+        metricsTokenSet={s.metricsToken !== undefined}
         dataRoot={ctx.config.dataRoot}
         backupDir={ctx.config.backupDir}
         error={error}
@@ -229,6 +232,17 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: AppContext): void
       ctx.settings.setWebhookToken(token, user(req).username);
       record(req, 'webhook.update', clear ? 'désactivé' : 'nouveau jeton');
       return clear ? 'token-cleared' : 'token';
+    }),
+  );
+
+  app.post<{ Body: Form }>('/admin/metrics', guarded, async (req, reply) =>
+    change(req, reply, '/admin/general', () => {
+      const clear = req.body?.clear === '1';
+      const token = clear ? undefined : req.body?.token?.trim();
+      if (!clear && !token) throw new SettingsError('Saisissez ou générez un jeton.');
+      ctx.settings.setMetricsToken(token, user(req).username);
+      record(req, 'metrics.update', clear ? 'désactivé' : 'nouveau jeton');
+      return clear ? 'metrics-cleared' : 'metrics-token';
     }),
   );
 

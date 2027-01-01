@@ -11,6 +11,7 @@ import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { offlineStatus, type StatusSource } from '../src/connectors/types.js';
 import { openDb } from '../src/db/index.js';
+import { renderGauges } from '../src/metrics/prometheus.js';
 import { defaultSection } from '../src/settings/schema.js';
 import { json, mockFetch } from './helpers.js';
 
@@ -224,6 +225,40 @@ describe('pages', () => {
     // Another kind of channel must not inherit the Discord webhook as its token.
     await as('admin', post('/admin/notifier', { kind: 'ntfy', url: 'https://ntfy.sh/nas' }));
     expect(settings.get().notifier).toMatchObject({ kind: 'ntfy', secret: undefined });
+  });
+
+  it('serves metrics only with their own token, and the unwatched page only to admins', async () => {
+    await start();
+    const metrics = (authorization?: string) =>
+      app.inject({ url: '/metrics', headers: authorization ? { authorization } : {} });
+    expect((await metrics()).statusCode).toBe(503);
+    const token = 'm'.repeat(32);
+    expect((await as('viewer', post('/admin/metrics', { token }))).statusCode).toBe(403);
+    await as('admin', post('/admin/metrics', { token }));
+    app.nasboard.settings.setWebhookToken('w'.repeat(32), 'admin');
+    expect((await metrics()).statusCode).toBe(401);
+    expect((await metrics(`Bearer ${'w'.repeat(32)}`)).statusCode).toBe(401);
+    const res = await metrics(`Bearer ${token}`);
+    expect(res.headers['content-type']).toContain('text/plain');
+    expect(res.body).toContain('nasboard_alerts_active 0\n');
+    expect((await as('admin', { url: '/admin/general' })).body).not.toContain(token);
+    await as('admin', post('/admin/metrics', { clear: '1' }));
+    expect((await metrics(`Bearer ${token}`)).statusCode).toBe(503);
+
+    expect((await as('viewer', { url: '/services/unwatched' })).statusCode).toBe(403);
+    expect((await as('admin', { url: '/services/unwatched' })).body).toContain('Jellyfin');
+  });
+
+  it('escapes metric labels and leaves out unknown values', () => {
+    const text = renderGauges([
+      {
+        name: 'a',
+        help: 'A.',
+        samples: [{ labels: { x: 'q"\\\n' }, value: 1 }, { value: undefined }],
+      },
+      { name: 'b', help: 'B.', samples: [{ value: undefined }] },
+    ]);
+    expect(text).toBe('# HELP a A.\n# TYPE a gauge\na{x="q\\"\\\\\\n"} 1\n');
   });
 
   it('saves unticked rules as off', async () => {

@@ -11,6 +11,7 @@ export function DashboardPage({
   disk,
   orphans,
   alertCount,
+  unwatchedLink,
   user,
   ...props
 }: {
@@ -21,6 +22,8 @@ export function DashboardPage({
   orphans: OrphansViewProps;
   /** Open alerts, for admins. */
   alertCount: number;
+  /** Admins with Jellyfin. */
+  unwatchedLink: boolean;
   user?: User;
 }) {
   return (
@@ -43,7 +46,16 @@ export function DashboardPage({
       >
         <StatusGrid {...props} />
       </section>
-      <h1>Stockage</h1>
+      <div class="page-head next-section">
+        <h1>Stockage</h1>
+        {unwatchedLink ? (
+          <a class="button" href="/services/unwatched">
+            Peu regardés
+          </a>
+        ) : (
+          ''
+        )}
+      </div>
       <section hx-get="/fragments/disk" hx-trigger="every 60s" hx-swap="innerHTML">
         <DiskPanel {...disk} />
       </section>

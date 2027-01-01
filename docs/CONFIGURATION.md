@@ -31,7 +31,7 @@ servi en HTTPS, ce qui active le cookie `Secure`.
 
 ### Secrets et clé maître
 
-Les clés API, le mot de passe qBittorrent, le jeton des webhooks et le secret des alertes sont chiffrés en base
+Les clés API, le mot de passe qBittorrent, les jetons des webhooks et des métriques et le secret des alertes sont chiffrés en base
 (AES-256-GCM). Ni une copie de la base ni une sauvegarde ne les révèle sans la clé maître.
 L'interface ne les réaffiche jamais.
 
@@ -68,6 +68,19 @@ L'interface ne les réaffiche jamais.
 - **Webhooks Radarr / Sonarr** : jeton de 16 caractères minimum. Le bouton « Générer » le crée
   dans le navigateur et affiche l'URL à coller dans les *arr. Sans jeton, les webhooks sont
   désactivés.
+
+- **Métriques Prometheus** : jeton de 16 caractères minimum, distinct de celui des webhooks. Sans
+  jeton, `/metrics` est désactivé. La lecture n'interroge aucun service : elle rend les derniers
+  états connus (services, disque, orphelins, alertes), sans titre ni nom de compte.
+
+  ```yaml
+  scrape_configs:
+    - job_name: nasboard
+      authorization:
+        credentials: <jeton>
+      static_configs:
+        - targets: ["nasboard:3000"]
+  ```
 
 ### Connecteurs
 

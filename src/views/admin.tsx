@@ -25,6 +25,7 @@ function Hint({ children }: { children: Children }) {
 export interface GeneralProps extends Base {
   values: Pick<SectionValues, 'general' | 'scan' | 'session' | 'retention'>;
   webhookTokenSet: boolean;
+  metricsTokenSet: boolean;
   dataRoot: string;
   backupDir: string;
 }
@@ -194,7 +195,7 @@ export function GeneralPage(p: GeneralProps) {
           </button>
         </form>
 
-        <form class="card form" method="post" action="/admin/webhook" data-webhook-form>
+        <form class="card form" method="post" action="/admin/webhook" data-token-form>
           <h2>Webhooks Radarr / Sonarr</h2>
           <p>
             Jeton :{' '}
@@ -218,7 +219,7 @@ export function GeneralPage(p: GeneralProps) {
           </label>
           <p class="webhook-url" hidden>
             Dans Radarr et Sonarr (Connect › Webhook, POST) :<br />
-            <code data-webhook-url></code>
+            <code data-token-prefix="http://nasboard:3000/webhooks/radarr?token="></code>
           </p>
           <div class="actions">
             <button type="button" class="button" data-generate-token hidden>
@@ -230,6 +231,49 @@ export function GeneralPage(p: GeneralProps) {
             {p.webhookTokenSet ? (
               <button type="submit" class="button danger" name="clear" value="1" formnovalidate>
                 Désactiver les webhooks
+              </button>
+            ) : (
+              ''
+            )}
+          </div>
+        </form>
+
+        <form class="card form" method="post" action="/admin/metrics" data-token-form>
+          <h2>Métriques Prometheus</h2>
+          <p>
+            Jeton :{' '}
+            {p.metricsTokenSet ? (
+              <span class="tag">défini</span>
+            ) : (
+              <span class="tag warn">non défini, métriques désactivées</span>
+            )}
+          </p>
+          <label>
+            Nouveau jeton
+            <input
+              name="token"
+              type="password"
+              autocomplete="new-password"
+              minlength="16"
+              maxlength="200"
+              pattern="[A-Za-z0-9_.~\-]+"
+            />
+            <Hint>16 caractères minimum. Le jeton enregistré n'est jamais réaffiché.</Hint>
+          </label>
+          <p class="webhook-url" hidden>
+            Prometheus lit <code>/metrics</code> avec l'en-tête :<br />
+            <code data-token-prefix="Authorization: Bearer "></code>
+          </p>
+          <div class="actions">
+            <button type="button" class="button" data-generate-token hidden>
+              Générer
+            </button>
+            <button type="submit" class="button primary">
+              Enregistrer
+            </button>
+            {p.metricsTokenSet ? (
+              <button type="submit" class="button danger" name="clear" value="1" formnovalidate>
+                Désactiver les métriques
               </button>
             ) : (
               ''

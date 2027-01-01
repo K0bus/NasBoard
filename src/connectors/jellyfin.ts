@@ -1,5 +1,5 @@
 import type { ApiKeyService } from '../config.js';
-import { HttpClient } from './http.js';
+import { ConnectorError, HttpClient, mapLimit, type Query } from './http.js';
 import type { ServiceStatus, StatusSource } from './types.js';
 
 interface JellyfinSystemInfo {
@@ -38,6 +38,36 @@ interface JellyfinSession {
   };
   PlayState?: { PositionTicks?: number; IsPaused?: boolean; PlayMethod?: string };
 }
+
+interface JellyfinItem {
+  Id: string;
+  Name?: string;
+  Type: string;
+  SeriesId?: string;
+  SeriesName?: string;
+  ProductionYear?: number;
+  DateCreated?: string;
+  LocationType?: string;
+  MediaSources?: { Size?: number }[];
+  UserData?: { LastPlayedDate?: string };
+}
+
+export interface LibraryItem {
+  id: string;
+  title: string;
+  /** Episodes only. */
+  series?: { id: string; name: string };
+  size: number;
+  addedAt: string;
+}
+
+/** The library, and what at least one user started or finished. */
+export interface WatchData {
+  items: LibraryItem[];
+  played: Map<string, { lastPlayedAt?: string }>;
+}
+
+const PAGE_SIZE = 1000;
 
 /** Something being played right now. */
 export interface PlaybackStream {
@@ -117,6 +147,61 @@ export class JellyfinClient implements StatusSource {
       });
     }
     return out;
+  }
+
+  /** Movies and episodes, page by page: a large library does not fit in one timeout. */
+  private async allItems(query: Query): Promise<JellyfinItem[]> {
+    const out: JellyfinItem[] = [];
+    for (;;) {
+      const { Items } = await this.http.json<{ Items: JellyfinItem[] }>('/Items', {
+        query: {
+          recursive: true,
+          includeItemTypes: 'Movie,Episode',
+          enableImages: false,
+          enableTotalRecordCount: false,
+          sortBy: 'DateCreated,SortName',
+          startIndex: out.length,
+          limit: PAGE_SIZE,
+          ...query,
+        },
+      });
+      out.push(...Items);
+      if (Items.length < PAGE_SIZE) return out;
+    }
+  }
+
+  /** Fails as a whole: with one user missing, watched titles would look unwatched. */
+  async watchData(): Promise<WatchData> {
+    const users = await this.http.json<{ Id: string }[]>('/Users');
+    if (users.length === 0) throw new ConnectorError('jellyfin', 'no user returned');
+    const items = new Map<string, LibraryItem>();
+    for (const i of await this.allItems({ fields: 'DateCreated,MediaSources' })) {
+      if (i.LocationType === 'Virtual' || !i.DateCreated) continue; // missing episodes
+      const name = i.Name ?? 'Sans titre';
+      items.set(i.Id, {
+        id: i.Id,
+        title: i.ProductionYear ? `${name} (${i.ProductionYear})` : name,
+        series:
+          i.Type === 'Episode'
+            ? { id: i.SeriesId ?? i.SeriesName ?? i.Id, name: i.SeriesName ?? name }
+            : undefined,
+        size: (i.MediaSources ?? []).reduce((sum, m) => sum + (m.Size ?? 0), 0),
+        addedAt: i.DateCreated,
+      });
+    }
+    const played: WatchData['played'] = new Map();
+    const queries = users.flatMap((u) =>
+      ['IsPlayed', 'IsResumable'].map((filters) => ({ userId: u.Id, filters })),
+    );
+    for (const list of await mapLimit(queries, 3, (q) => this.allItems(q))) {
+      for (const { Id, UserData } of list) {
+        const date = UserData?.LastPlayedDate;
+        const known = played.get(Id)?.lastPlayedAt;
+        const latest = !known || (date && Date.parse(date) > Date.parse(known)) ? date : known;
+        played.set(Id, { lastPlayedAt: latest });
+      }
+    }
+    return { items: [...items.values()], played };
   }
 
   async status(): Promise<ServiceStatus> {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0 — 2027-01-01
+
+- **Peu regardés** (administrateurs, depuis **Services**) : films et séries que personne n'a lus
+  ni complétés depuis 3 mois à 2 ans, d'après Jellyfin et tous comptes confondus, avec leur
+  taille. Tri, recherche, filtres (films/séries, jamais vus) et export CSV. Lecture seule.
+- **Métriques Prometheus** : `/metrics`, protégé par son propre jeton (*Administration ›
+  Général*) et désactivé tant qu'il n'y en a pas.
+
 ## 2.2.0 — 2027-01-01
 
 NasBoard prévient quand quelque chose ne va pas.

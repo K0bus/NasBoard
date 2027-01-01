@@ -251,6 +251,7 @@ export function issuesText(error: z.ZodError): string {
 /** Everything the services read at runtime, edited from /admin. */
 export interface Settings extends SectionValues {
   webhookToken?: string;
+  metricsToken?: string;
   connectors: Record<ConnectorId, ConnectorSettings>;
   seedRules: SeedRule[];
   notifier: NotifierSettings;
